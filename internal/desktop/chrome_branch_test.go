@@ -97,7 +97,7 @@ func TestChromeBranchMenuNewTagReusesDialog(t *testing.T) {
 	h, dir := chromeTopicRepo(t)
 	h.openBranchFolders()
 	h.chooseBranchMenu("topic", "New tag")
-	h.want("New Branch", "Tags this branch: topic.", "Tag name", "Message (optional)", "Create Tag")
+	h.want("New Tag", "Tags this branch: topic.", "Tag name", "Message (optional)", "Create Tag")
 	h.tt.Type("v-topic")
 	h.tt.Frame()
 	h.click("Create Tag")
@@ -116,7 +116,7 @@ func TestChromeBranchMenuRenamePrefillsName(t *testing.T) {
 		t.Fatalf("prefill %q", h.u.br.form.name)
 	}
 	h.u.br.form.name = "renamed"
-	h.click("Rename Branch")
+	h.click("Rename")
 	h.tt.Frame()
 	if !strings.Contains(h.Git(dir, "branch"), "renamed") || strings.Contains(h.Git(dir, "branch"), "topic") {
 		t.Fatalf("rename: %s", h.Git(dir, "branch"))

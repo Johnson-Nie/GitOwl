@@ -489,11 +489,15 @@ func (u *UI) updateSubmodules() {
 	u.chrome.navSubmodulesBusy = true
 	u.background(func() func() {
 		err := repo.UpdateSubmodules(context.Background())
+		snap, _ := repo.Status(context.Background())
 		return func() {
 			if repo != u.repo {
 				return
 			}
 			u.chrome.navSubmodulesBusy = false
+			if snap.Root != "" {
+				u.setSnapshot(snap)
+			}
 			u.loadNavLists()
 			if err != nil {
 				u.report(err)

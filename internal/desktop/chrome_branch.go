@@ -48,11 +48,11 @@ func (u *UI) chromeBranchFormDialog(c *ui.Context) {
 	case "commitBranch":
 		source = u.t("newBranchFromCommit", "hash", shortHash(f.from), "subject", f.label)
 	case "tag":
-		source, field, primary = u.t("newTagFromBranch", "branch", f.from), u.t("tagName"), u.t("createTag")
+		title, source, field, primary = u.t("newTag"), u.t("newTagFromBranch", "branch", f.from), u.t("tagName"), u.t("createTag")
 	case "commitTag":
-		source, field, primary = u.t("newTagFromCommit", "hash", shortHash(f.from), "subject", f.label), u.t("tagName"), u.t("createTag")
+		title, source, field, primary = u.t("newTag"), u.t("newTagFromCommit", "hash", shortHash(f.from), "subject", f.label), u.t("tagName"), u.t("createTag")
 	case "rename":
-		source, primary = u.t("renameBranchFrom", "branch", f.from), u.t("renameBranch")
+		title, source, primary = u.t("renameBranch"), u.t("renameBranchFrom", "branch", f.from), u.t("branchMenuRename")
 	case "stashBranch":
 		source = u.t("newBranchFromStashFrom", "name", f.label)
 	case "stashRename":

@@ -184,7 +184,7 @@ func TestChromeCommitMenuNewBranchAndNewTagReuseDialog(t *testing.T) {
 
 	h.click("All commits")
 	h.chooseCommitMenu("Older", "New tag")
-	h.want("New Branch", h.u.t("newTagFromCommit", "hash", c.Short(), "subject", "Older"), "Tag name", "Message (optional)", "Create Tag")
+	h.want("New Tag", h.u.t("newTagFromCommit", "hash", c.Short(), "subject", "Older"), "Tag name", "Message (optional)", "Create Tag")
 	h.tt.Type("v-older")
 	h.tt.Frame()
 	h.click("Create Tag")
