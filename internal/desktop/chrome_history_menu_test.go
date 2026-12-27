@@ -90,19 +90,19 @@ func TestChromeCommitMenuGroupsInDesignOrder(t *testing.T) {
 	}
 }
 
-func TestChromeCommitMenuInteractiveRebaseStaysUnavailable(t *testing.T) {
-	h, _ := chromeHistoryMenuRepo(t)
-	h.openCommitMenu("Older")
-	if err := h.tt.ChooseMenuItem("Interactive rebase"); err == nil || !strings.Contains(err.Error(), "disabled") {
-		t.Fatalf("Interactive rebase should be disabled: %v (menu %q)", err, h.tt.Menu())
-	}
-	if hint := h.u.t("commitInteractiveRebaseHint"); hint != "This screen does not exist yet." {
-		t.Fatalf("hint %q", hint)
-	}
-	for _, s := range []string{"Reorder commits", "Continue rebase", "Abort rebase"} {
-		if h.tt.HasText(s) {
-			t.Fatalf("showed a rebase list %q in %q", s, h.tt.Texts())
-		}
+func TestChromeCommitMenuInteractiveRebaseOpensDialog(t *testing.T) {
+	h, dir := chromeHistoryMenuRepo(t)
+	h.chooseCommitMenu("Older", "Interactive rebase")
+	h.want("Interactive Rebase", "pick", "Newest", "Start Rebase")
+	h.click("pick")
+	h.want("squash")
+	h.click("squash")
+	h.want("fixup")
+	h.click("fixup")
+	h.want("drop")
+	h.click("Start Rebase")
+	if got := strings.TrimSpace(h.Git(dir, "log", "-1", "--format=%s")); got != "Older" {
+		t.Fatalf("HEAD after dropping Newest: %q, want Older", got)
 	}
 }
 

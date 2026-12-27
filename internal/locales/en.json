@@ -880,5 +880,10 @@
   "blameLoading": "Loading blame…",
   "blameEmpty": "No blame lines.",
   "errorBlameTooLarge": "This file's blame output is too large to display.",
-  "fileHistoryAction": "File History"
+  "fileHistoryAction": "File History",
+  "interactiveRebaseTitle": "Interactive Rebase",
+  "interactiveRebaseBody": "Replay commits after {base}. Click an action to cycle pick / squash / fixup / drop.",
+  "interactiveRebaseEmpty": "No commits between the selected base and HEAD.",
+  "interactiveRebaseRun": "Start Rebase",
+  "rebaseCompleteToast": "Rebase complete"
 }

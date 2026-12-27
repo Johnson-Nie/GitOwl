@@ -872,5 +872,10 @@
   "blameLoading": "正在加载逐行追溯…",
   "blameEmpty": "没有追溯行。",
   "errorBlameTooLarge": "该文件的追溯结果过大，无法显示。",
-  "fileHistoryAction": "文件历史"
+  "fileHistoryAction": "文件历史",
+  "interactiveRebaseTitle": "交互式变基",
+  "interactiveRebaseBody": "重放 {base} 之后的提交。点击动作按钮切换 pick / squash / fixup / drop。",
+  "interactiveRebaseEmpty": "所选基准提交与 HEAD 之间没有可重放的提交。",
+  "interactiveRebaseRun": "开始变基",
+  "rebaseCompleteToast": "变基完成"
 }

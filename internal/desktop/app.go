@@ -91,6 +91,7 @@ type UI struct {
 	// History; a narrow window forces Unified until it widens again.
 	diffSplit, diffWrap, diffIgnoreWS bool
 	blame                            blameState
+	rebase                           rebaseState
 	wt                  workingTree
 	cm                  composer
 	hist                history

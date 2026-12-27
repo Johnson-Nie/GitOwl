@@ -40,7 +40,9 @@ func (u *UI) chromeCommitItems(m *ui.Menu, cm workflow.CommitInfo) {
 	if m.Item(u.t("branchMenuRebase", "branch", ours, "onto", short)).Disabled(mergeOff).Chosen() {
 		u.openBranchConfirm("rebase", short, ours, cm.Hash)
 	}
-	m.Item(u.t("commitMenuInteractiveRebase")).Disabled(true)
+	if m.Item(u.t("commitMenuInteractiveRebase")).Disabled(mergeOff).Chosen() {
+		u.openInteractiveRebase(cm.Hash)
+	}
 	if m.Item(u.t("commitMenuCherryPick")).Disabled(busy || u.snap.Detached).Chosen() {
 		u.openBranchConfirm("cherry", cm.Subject, ours, cm.Hash)
 	}
