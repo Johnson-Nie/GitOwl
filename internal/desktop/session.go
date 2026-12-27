@@ -53,6 +53,7 @@ func (u *UI) switchTo(repo *workflow.Repository, snap workflow.Snapshot) {
 	u.loadIdentity(false)
 	u.loadNavLists()
 	u.loadRevertState()
+	u.loadConflictState()
 	u.remember(repo.Root())
 	u.titleChanged()
 }
@@ -82,6 +83,7 @@ func (u *UI) resetRepositoryState() {
 	u.trees = worktreePanel{seq: u.trees.seq + 1}
 	u.resetSync()
 	u.discard = discardState{seq: u.discard.seq + 1}
+	u.conflict = conflictUIState{seq: u.conflict.seq + 1}
 	u.ident = identityPanel{loadSeq: u.ident.loadSeq + 1}
 	u.rev = revertUIState{seq: u.rev.seq + 1}
 }
@@ -112,6 +114,7 @@ func (u *UI) Refresh() {
 	u.loadIdentity(false)
 	u.loadNavLists()
 	u.loadRevertState()
+	u.loadConflictState()
 	u.background(func() func() {
 		snap, err := repo.Status(context.Background())
 		return func() {

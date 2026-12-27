@@ -115,6 +115,7 @@ type UI struct {
 	discard         discardState
 	ident           identityPanel
 	rev             revertUIState
+	conflict        conflictUIState
 	cmp             compareState
 	stv             stashView
 	term            terminalPanel

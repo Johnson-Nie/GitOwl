@@ -710,7 +710,7 @@ func (u *UI) diffBody(c *ui.Context, p *diffPane) {
 }
 
 // conflictPane renders the empty-diff notice for an unmerged file along with
-// quick actions to edit it or, during an active revert, mark it resolved or abort.
+// quick actions to edit it, mark it resolved, continue once resolved, or abort.
 func (u *UI) conflictPane(c *ui.Context, tk kitTokens, p *diffPane) {
 	rel := p.key.path
 	missing := false
@@ -727,6 +727,7 @@ func (u *UI) conflictPane(c *ui.Context, tk kitTokens, p *diffPane) {
 			}
 		}
 	}
+	inConflict := !inRevert && u.conflict.status.Active()
 	ui.Column(c).Fill().Center().Padding(24).Gap(12).Children(func() {
 		ui.Text(c, u.t("conflictTitle")).Bold().TextColor(tk.text)
 		ui.Text(c, u.t("conflictBody")).Wrap().TextColor(tk.muted)
@@ -736,14 +737,34 @@ func (u *UI) conflictPane(c *ui.Context, tk kitTokens, p *diffPane) {
 					u.openEditorFile(rel)
 				}
 			}
-			if revertFile {
-				if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, u.reverting() || u.writing()).Clicked() {
-					u.markResolved(rel)
+			switch {
+			case inRevert:
+				if revertFile {
+					if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, u.reverting() || u.writing()).Clicked() {
+						u.markResolved(rel)
+					}
 				}
-			}
-			if inRevert {
+				if u.rev.status.AllResolved() {
+					if kitSecondaryButton(c, u.t("revertContinue"), tk, u.reverting() || u.writing()).Clicked() {
+						u.continueRevert()
+					}
+				}
 				if kitSecondaryButton(c, u.t("revertAbort"), tk, u.reverting() || u.writing()).Clicked() {
 					u.abortRevert()
+				}
+			default:
+				if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, u.writing()).Clicked() {
+					u.resolveConflictFile(rel)
+				}
+				if inConflict && u.conflict.status.AllResolved() {
+					if kitSecondaryButton(c, u.t("revertContinue"), tk, u.writing()).Clicked() {
+						u.continueConflict()
+					}
+				}
+				if inConflict {
+					if kitSecondaryButton(c, u.t("revertAbort"), tk, u.writing()).Clicked() {
+						u.abortConflict()
+					}
 				}
 			}
 		})
