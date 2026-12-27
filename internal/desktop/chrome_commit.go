@@ -294,8 +294,7 @@ func (u *UI) chromeDraftAppliesDirectly() bool {
 }
 
 // chromeAmend rewrites HEAD with the current message and staged files.
-// Unlike the Onevra path, a message-only amend is not a commit: staged
-// files are required. workflow.Amend still refuses a pushed commit.
+// Staged files are required; workflow.Amend still refuses a pushed commit.
 func (u *UI) chromeAmend() {
 	if u.snap.Unborn() || strings.TrimSpace(u.cm.message) == "" || len(u.snap.Staged) == 0 {
 		return

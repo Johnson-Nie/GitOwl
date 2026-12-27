@@ -135,9 +135,9 @@ func kitDesignTokens(dark bool) kitTokens {
 	return kitLight
 }
 
-// KitTheme maps the custom-draw design system onto MyGo's theme. It does
-// not use Onevra. Focus is the opaque accent: custom drawing has no
-// vibrancy, so the ring is a solid color.
+// KitTheme maps the custom-draw design system onto MyGo's theme. Focus is
+// the opaque accent: custom drawing has no vibrancy, so the ring is a solid
+// color.
 func KitTheme(c *ui.Context) *ui.Theme {
 	dark := false
 	if cur := c.Theme(); cur != nil {

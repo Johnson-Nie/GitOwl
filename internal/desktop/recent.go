@@ -204,6 +204,3 @@ func homeShort(p string) string {
 	}
 	return p
 }
-
-// recentList and recentRow used to render the Onevra welcome list; the
-// custom rail in chrome.go draws Recent repositories now.

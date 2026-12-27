@@ -8,8 +8,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Pickers: keyboard lists of where to go, drawn with kit so the File
-// menu's Recent and Worktree items still work after Onevra is gone.
+// Pickers: keyboard lists of where to go, drawn with kit for the File
+// menu's Recent and Worktree items.
 const (
 	pickRecent   = "recent"
 	pickWorktree = "worktree"
