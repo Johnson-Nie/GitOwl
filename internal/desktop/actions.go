@@ -61,15 +61,9 @@ func (u *UI) Can(a Action) bool {
 	case ActionFetch:
 		return u.fetchBlock() == "" && u.sync.loaded && len(u.sync.info.Remotes) > 0
 	case ActionPull:
-		if u.chrome.shell {
-			return u.repo != nil && !u.writing()
-		}
-		return u.pullBlock() == ""
+		return u.repo != nil && !u.writing()
 	case ActionPush:
-		if u.chrome.shell {
-			return u.repo != nil && !u.writing()
-		}
-		return u.pushBlock() == ""
+		return u.repo != nil && !u.writing()
 	case ActionCommit:
 		return u.commitBlock() == ""
 	case ActionEditor, ActionTerminal, ActionFinder:
@@ -113,19 +107,9 @@ func (u *UI) Do(a Action) {
 	case ActionFetch:
 		u.fetch("")
 	case ActionPull:
-		if u.chrome.shell {
-			u.openPullPopover()
-		} else {
-			u.pull()
-		}
+		u.openPullPopover()
 	case ActionPush:
-		if u.chrome.shell {
-			u.openPushPopover()
-		} else if p := u.sync.info.Push; p != nil {
-			u.push(*p, false)
-		} else {
-			u.openPublish()
-		}
+		u.openPushPopover()
 	case ActionCommit:
 		u.commit()
 	case ActionEditor:

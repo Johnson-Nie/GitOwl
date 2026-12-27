@@ -332,9 +332,6 @@ func (u *UI) openCommit(i int) {
 			h.detailLoading, h.detailErr = false, err
 			if err == nil {
 				h.detail = &d
-				if !u.chrome.shell && len(d.Files) > 0 {
-					u.selectCommitFile(0)
-				}
 			}
 		}
 	})

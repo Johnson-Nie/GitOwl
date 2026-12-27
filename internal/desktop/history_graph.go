@@ -283,12 +283,8 @@ func (u *UI) readHistoryPage(ctx context.Context, repo *workflow.Repository, q w
 	if res.err != nil {
 		return res
 	}
-	limit := historyPage
-	if u.chrome.shell {
-		limit = historyAllLimit
-	}
 	var g workflow.GraphResult
-	g, res.err = repo.Graph(ctx, res.rg, 0, limit, workflow.LaneState{})
+	g, res.err = repo.Graph(ctx, res.rg, 0, historyAllLimit, workflow.LaneState{})
 	if res.err != nil {
 		return res
 	}
@@ -330,12 +326,8 @@ func (u *UI) readSearchPage(ctx context.Context, repo *workflow.Repository, q wo
 		return res
 	}
 	res.rg, _ = repo.ResolveGraphView(ctx, primary, q.Scopes, q.Order) // a failed basis leaves rg empty: all Shared.
-	limit := historyPage
-	if u.chrome.shell {
-		limit = historyAllLimit
-	}
 	var g workflow.SearchGraphResult
-	g, res.err = repo.SearchGraph(ctx, res.rq, res.rg, 0, limit)
+	g, res.err = repo.SearchGraph(ctx, res.rq, res.rg, 0, historyAllLimit)
 	if res.err != nil {
 		return res
 	}

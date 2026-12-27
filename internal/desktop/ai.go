@@ -167,7 +167,7 @@ func (u *UI) receiveDraft(d workflow.Draft) {
 	d.Stale = d.Stale || d.Fingerprint != u.snap.StagedFingerprint
 	// A folded panel never takes a draft straight into the message: the
 	// message is out of sight, so the draft waits in the bubble instead.
-	if u.chrome.shell && !d.Stale && !u.chrome.composerHidden && u.chromeDraftAppliesDirectly() {
+	if !d.Stale && !u.chrome.composerHidden && u.chromeDraftAppliesDirectly() {
 		u.useDraft(d)
 		return
 	}

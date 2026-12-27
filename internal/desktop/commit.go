@@ -129,9 +129,6 @@ func (u *UI) commitReason() string {
 	case u.revertInProgress():
 		return "errorRevertInProgress"
 	}
-	if u.amending() && !u.chrome.shell {
-		return u.amendBlock()
-	}
 	switch {
 	case len(u.snap.Staged) == 0:
 		return "errorNothingStaged"
@@ -220,9 +217,6 @@ func (u *UI) commitStatus() string {
 	target := u.snap.Branch
 	if u.snap.Detached {
 		target = u.t("detachedHead")
-	}
-	if u.amending() && !u.chrome.shell {
-		return u.amendStatus()
 	}
 	switch u.commitReason() {
 	case "errorNothingStaged":

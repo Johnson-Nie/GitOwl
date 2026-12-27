@@ -57,10 +57,6 @@ type chromeState struct {
 	// navWidth is the navigation column's width as its grip set it; 0 is
 	// chromeNavWidth.
 	navWidth float32
-	// shell is the custom product window. New() turns it on so Pull/Push,
-	// drafts, amend and All commits never fall back to the removed Onevra
-	// header.
-	shell     bool
 	navFilter string
 	navSel    string
 	// navItems is this frame's flattened tree; navIdx the selected row in it,
@@ -94,7 +90,6 @@ type chromeState struct {
 // chromeWindow lays out the custom-drawn product shell. window() is this
 // function: there is no second Onevra header wrapping UI.View.
 func chromeWindow(u *UI) func(*ui.Context) {
-	u.chrome.shell = true
 	return func(c *ui.Context) {
 		c.SetTheme(KitTheme(c))
 		u.Chrome(c)

@@ -46,18 +46,10 @@ func (u *UI) loadAmendTarget() {
 			}
 			got := info
 			u.cm.amendInfo, u.cm.amendLoaded = &got, true
-			// A target that turned un-amendable, or moved, leaves amend mode
-			// so the user cannot act on a stale target. The custom shell only
-			// drops amend when there is no commit yet; pushed and detached
-			// stay checked.
-			if u.cm.amend {
-				if u.chrome.shell {
-					if info.Reason == workflow.CodeAmendUnborn {
-						u.cm.amend = false
-					}
-				} else if !info.CanAmend || info.Hash == "" {
-					u.toggleAmend(false)
-				}
+			// A target that has no commit yet leaves amend mode so the user
+			// cannot act on an unborn HEAD; pushed and detached stay checked.
+			if u.cm.amend && info.Reason == workflow.CodeAmendUnborn {
+				u.cm.amend = false
 			}
 		}
 	})
@@ -153,56 +145,5 @@ func (u *UI) amendStatus() string {
 // re-reads and re-checks HEAD and staged under the workflow lock; a refusal
 // keeps the draft and the files. It never pushes.
 func (u *UI) amend() {
-	if u.chrome.shell {
-		u.chromeAmend()
-		return
-	}
-	info := u.cm.amendInfo
-	if info == nil || !info.CanAmend {
-		u.cm.hint = &notice{code: workflow.CodeAmendNotAllowed}
-		return
-	}
-	if strings.TrimSpace(u.cm.message) == "" {
-		u.cm.hint = &notice{code: workflow.CodeEmptyMessage}
-		return
-	}
-	u.cm.committing, u.cm.hint = true, nil
-	repo, message := u.repo, u.cm.message
-	req := workflow.AmendRequest{
-		Message:     message,
-		Head:        u.snap.Head,
-		Staged:      u.snap.StagedFingerprint,
-		MessageOnly: len(u.snap.Staged) == 0,
-	}
-	u.background(func() func() {
-		snap, c, err := repo.Amend(context.Background(), req)
-		return func() {
-			if repo != u.repo {
-				return
-			}
-			u.cm.committing = false
-			if err != nil {
-				n := &notice{code: workflow.CodeOf(err)}
-				if e, ok := err.(*workflow.Error); ok {
-					n.detail = e.Detail
-				}
-				u.cm.hint = n
-				if snap.Root != "" {
-					u.setSnapshot(snap)
-				}
-				return
-			}
-			// The amend consumed the draft: leave amend mode and clear both
-			// drafts, as a new commit would.
-			if u.cm.message == message {
-				u.cm.amend = false
-				u.cm.stash = draft{}
-				u.cm.message, u.cm.summary, u.cm.description, u.cm.composed = "", "", "", ""
-			}
-			u.cm.last = &c
-			u.ai.applied, u.ai.pending, u.ai.last = "", nil, nil
-			u.setSnapshot(snap)
-			u.committed()
-		}
-	})
+	u.chromeAmend()
 }

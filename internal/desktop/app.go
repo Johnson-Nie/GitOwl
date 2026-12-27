@@ -159,7 +159,7 @@ func New(opts Options) *UI {
 	}
 	p.Normalize()
 	u := &UI{opts: opts, wf: opts.Workflow, preferred: opts.Preferred, prefs: p,
-		form: aiForm{baseURL: p.AI.BaseURL, model: p.AI.Model, prompt: p.AI.Prompt}, leftWidth: 240, middleWidth: 360, wt: workingTree{cursor: -1}, hist: newHistory(), br: newBranchPanel(), co: newCheckoutState(), chrome: chromeState{shell: true}}
+		form: aiForm{baseURL: p.AI.BaseURL, model: p.AI.Model, prompt: p.AI.Prompt}, leftWidth: 240, middleWidth: 360, wt: workingTree{cursor: -1}, hist: newHistory(), br: newBranchPanel(), co: newCheckoutState()}
 	if opts.DefaultEditor != nil {
 		if e, ok := opts.DefaultEditor(); ok {
 			u.defaultEditor = e
