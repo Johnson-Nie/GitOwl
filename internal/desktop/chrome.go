@@ -424,10 +424,16 @@ func (u *UI) chromeRail(c *ui.Context, tk kitTokens) {
 		}
 		ui.Box(c).Padding(0, 2).Children(func() {
 			gear := kitIconButton(c, designicons.Settings(), u.t("settings"), tk, false)
+			if u.update.available && u.update.latest != "" {
+				gear.Tooltip(u.t("updateAvailable", "version", u.update.latest))
+			}
 			u.chromeMarkFocus(gear)
 			u.focusReturn(gear, "settings")
 			if gear.Clicked() {
 				u.Do(ActionSettings)
+			}
+			if u.update.available {
+				ui.Box(c).Absolute().Top(3).Right(3).Size(7, 7).Radius(4).Background(tk.accent)
 			}
 		})
 	})
