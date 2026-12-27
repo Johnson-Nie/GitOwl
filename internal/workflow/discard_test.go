@@ -267,3 +267,32 @@ func TestDiscardPermissionFailure(t *testing.T) {
 		t.Fatal("file changed")
 	}
 }
+
+func TestDeleteUntracked(t *testing.T) {
+	e := newEnv(t)
+	dir := e.repo()
+	write(t, filepath.Join(dir, "tracked.txt"), "keep\n")
+	e.commit(dir, "Initial")
+	write(t, filepath.Join(dir, "temp.txt"), "bye\n")
+	repo, _ := e.open(dir)
+
+	// Tracked file is refused as stale.
+	if _, err := repo.DeleteUntracked(context.Background(), "tracked.txt"); CodeOf(err) != CodeDiscardStale {
+		t.Fatalf("tracked: %v, want %s", err, CodeDiscardStale)
+	}
+	if readFile(t, filepath.Join(dir, "tracked.txt")) != "keep\n" {
+		t.Fatal("tracked file removed")
+	}
+
+	// Untracked file is deleted and removed from the snapshot.
+	snap, err := repo.DeleteUntracked(context.Background(), "temp.txt")
+	if err != nil {
+		t.Fatalf("DeleteUntracked: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "temp.txt")); !os.IsNotExist(err) {
+		t.Fatalf("temp.txt still exists: %v", err)
+	}
+	if len(snap.Untracked) != 0 {
+		t.Fatalf("expected no untracked files, got %+v", snap.Untracked)
+	}
+}

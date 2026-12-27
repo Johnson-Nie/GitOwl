@@ -133,3 +133,27 @@ func TestDiscardBlockedWhileWriting(t *testing.T) {
 		t.Fatal("still busy")
 	}
 }
+
+func TestDeleteUntrackedFromDiffMenu(t *testing.T) {
+	h := newHarness(t, 1280, 800)
+	dir := h.Repo()
+	gittest.Write(t, filepath.Join(dir, "keep.txt"), "keep\n")
+	h.Commit(dir, "Initial")
+	gittest.Write(t, filepath.Join(dir, "temp.txt"), "trash\n")
+	h.open(dir)
+	h.selectFile(workflow.Untracked, "temp.txt")
+	h.menu("Actions for temp.txt", "Delete File…")
+	h.want("Delete temp.txt?", "This untracked file is permanently deleted from the working tree.")
+	h.click("Cancel")
+	if _, err := os.Stat(filepath.Join(dir, "temp.txt")); err != nil {
+		t.Fatalf("cancel deleted temp.txt: %v", err)
+	}
+	h.menu("Actions for temp.txt", "Delete File…")
+	h.click("Delete File")
+	if _, err := os.Stat(filepath.Join(dir, "temp.txt")); !os.IsNotExist(err) {
+		t.Fatalf("expected temp.txt deleted, stat err=%v", err)
+	}
+	if !announced(h.tt, "Deleted temp.txt") || h.u.discard.open {
+		t.Fatalf("after: %q open=%v", h.tt.Announcements(), h.u.discard.open)
+	}
+}

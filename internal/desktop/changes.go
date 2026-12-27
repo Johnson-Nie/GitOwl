@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -786,12 +787,22 @@ func (u *UI) changeItems(m *ui.Menu, ch workflow.Change) {
 	if u.opts.Launch != nil {
 		u.fileItems(m, ch.Path, missingInWorktree(ch))
 	}
-	if ch.Area == workflow.Unstaged {
+	switch ch.Area {
+	case workflow.Unstaged:
 		if u.opts.Launch != nil {
 			m.Separator()
 		}
 		if m.Item(u.t("discardAction")).Disabled(u.writing()).Chosen() {
 			u.planDiscard(ch)
+		}
+	case workflow.Untracked:
+		if !ch.Submodule && !strings.HasSuffix(ch.Path, "/") {
+			if u.opts.Launch != nil {
+				m.Separator()
+			}
+			if m.Item(u.t("deleteUntrackedAction")).Disabled(u.writing()).Chosen() {
+				u.openDeleteUntracked(ch)
+			}
 		}
 	}
 }

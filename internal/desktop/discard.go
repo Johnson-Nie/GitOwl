@@ -9,14 +9,68 @@ import (
 	"gitowl/internal/workflow"
 )
 
-// discardState is the Discard Unstaged Changes confirmation.
+// discardState is the Discard Unstaged Changes or Delete Untracked File confirmation.
 type discardState struct {
-	open bool
-	plan workflow.DiscardPlan
+	open      bool
+	untracked bool
+	plan      workflow.DiscardPlan
 	// busy is set while the plan is read or the discard runs.
 	busy bool
 	err  *notice
 	seq  uint64
+}
+
+func (u *UI) openDeleteUntracked(ch workflow.Change) {
+	repo := u.repo
+	if repo == nil || u.writing() {
+		return
+	}
+	d := &u.discard
+	d.seq++
+	seq := d.seq
+	abs := ""
+	if u.snap.Root != "" {
+		abs = filepath.Join(u.snap.Root, filepath.FromSlash(ch.Path))
+	}
+	u.discard = discardState{
+		open:      true,
+		untracked: true,
+		plan:      workflow.DiscardPlan{Change: ch, Path: abs},
+		seq:       seq,
+	}
+}
+
+func (u *UI) confirmDeleteUntracked() {
+	repo, d := u.repo, &u.discard
+	if repo == nil || d.busy || u.writing() {
+		return
+	}
+	d.busy, d.err = true, nil
+	p, seq := d.plan, d.seq
+	u.background(func() func() {
+		snap, err := repo.DeleteUntracked(context.Background(), p.Change.Path)
+		return func() {
+			if repo != u.repo || seq != u.discard.seq {
+				return
+			}
+			d := &u.discard
+			d.busy = false
+			if snap.Root != "" {
+				key := changeKey{area: p.Change.Area, path: p.Change.Path}
+				if sel := u.wt.selected; sel != nil && *sel == key && !inArea(snap, key.area, key.path) {
+					u.wt.selected = nil
+				}
+				u.setSnapshot(snap)
+			}
+			d.open, d.untracked = false, false
+			if err != nil {
+				u.report(err)
+				return
+			}
+			u.notice = nil
+			u.toast("success", u.t("deletedUntrackedToast", "path", p.Change.Path))
+		}
+	})
 }
 
 // planDiscard reads what discarding ch would do and asks to confirm it.
@@ -95,6 +149,25 @@ func (u *UI) discardDialog(c *ui.Context) {
 		return
 	}
 	p := d.plan
+	if d.untracked {
+		title := u.t("deleteUntrackedTitle", "name", filepath.Base(p.Change.Path))
+		u.chromeFormDialog(c, title, func(tk kitTokens) {
+			ui.Text(c, title).FontWeight(600).FontSize(15).TextColor(tk.text)
+			ui.Text(c, u.t("discardFile")).FontSize(12).TextColor(tk.muted)
+			ui.Text(c, p.Change.Path).Wrap().Font("monospace").FontSize(13).TextColor(tk.text).Selectable()
+			if p.Path != "" && p.Path != p.Change.Path {
+				ui.Text(c, p.Path).Wrap().Font("monospace").FontSize(12).TextColor(tk.muted).Selectable()
+			}
+			ui.Text(c, u.t("deleteUntrackedBody")).Wrap().FontSize(13).TextColor(tk.text)
+			if d.busy {
+				kitSpinner(c, tk, 14)
+			}
+			u.chromeFormButtons(c, tk, u.t("deleteUntrackedConfirm"), func() {
+				d.open, d.untracked, d.err = false, false, nil
+			}, u.confirmDeleteUntracked, false)
+		}, func() { d.open, d.untracked, d.err = false, false, nil })
+		return
+	}
 	title := u.t("discardTitle", "name", filepath.Base(p.Change.Path))
 	u.chromeFormDialog(c, title, func(tk kitTokens) {
 		ui.Text(c, title).FontWeight(600).FontSize(15).TextColor(tk.text)

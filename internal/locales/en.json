@@ -852,5 +852,10 @@
   "errorOperationConflicts": "Resolve the remaining conflicts before continuing.",
   "newTag": "New Tag",
   "conflictUseOurs": "Use Ours",
-  "conflictUseTheirs": "Use Theirs"
+  "conflictUseTheirs": "Use Theirs",
+  "deleteUntrackedAction": "Delete File…",
+  "deleteUntrackedTitle": "Delete {name}?",
+  "deleteUntrackedBody": "This untracked file is permanently deleted from the working tree.",
+  "deleteUntrackedConfirm": "Delete File",
+  "deletedUntrackedToast": "Deleted {path}"
 }

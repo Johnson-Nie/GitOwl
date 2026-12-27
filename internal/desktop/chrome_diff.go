@@ -87,7 +87,7 @@ func (u *UI) chromeDiffControls(c *ui.Context, p *diffPane, tk kitTokens) {
 		if wrap.Clicked() {
 			u.diffWrap = !u.diffWrap
 		}
-		if u.opts.Launch != nil || p.key.area == workflow.Unstaged {
+		if u.opts.Launch != nil || p.key.area == workflow.Unstaged || p.key.area == workflow.Untracked {
 			i, ok := u.wt.row(p.key)
 			if ok {
 				ch := u.wt.rows[i].change

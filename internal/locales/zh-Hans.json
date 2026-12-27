@@ -844,5 +844,10 @@
   "errorOperationConflicts": "请先解决剩余冲突再继续。",
   "newTag": "新建标签",
   "conflictUseOurs": "采用我方",
-  "conflictUseTheirs": "采用对方"
+  "conflictUseTheirs": "采用对方",
+  "deleteUntrackedAction": "删除文件…",
+  "deleteUntrackedTitle": "删除 {name}？",
+  "deleteUntrackedBody": "该未跟踪文件将从工作区中永久删除。",
+  "deleteUntrackedConfirm": "删除文件",
+  "deletedUntrackedToast": "已删除 {path}"
 }

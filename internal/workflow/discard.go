@@ -240,3 +240,42 @@ func (r *Repository) DiscardUnstaged(ctx context.Context) (Snapshot, error) {
 	}
 	return after, rerr
 }
+
+// DeleteUntracked removes one untracked file (or symbolic link) from the
+// working tree after confirming it is still untracked and inside the
+// worktree. Submodules and directories are refused so nested data is never
+// wiped recursively.
+func (r *Repository) DeleteUntracked(ctx context.Context, path string) (Snapshot, error) {
+	defer r.lockWorktree()()
+	if !r.Current() {
+		return Snapshot{}, &Error{Code: CodeRepositoryClosed}
+	}
+	snap, err := r.read(ctx)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	found := false
+	for _, ch := range snap.Untracked {
+		if ch.Path == path {
+			found = true
+			if ch.Submodule || strings.HasSuffix(ch.Path, "/") {
+				return snap, &Error{Code: CodeDiscardSubmodule, Detail: path}
+			}
+			break
+		}
+	}
+	if !found {
+		return snap, &Error{Code: CodeDiscardStale, Detail: path}
+	}
+	abs, err := r.insidePath(path)
+	if err != nil {
+		return snap, err
+	}
+	if err := os.Remove(abs); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return r.read(ctx)
+		}
+		return snap, fail(CodeNoAccess, err)
+	}
+	return r.read(ctx)
+}
