@@ -161,12 +161,9 @@ func TestChromeCommitMenuRevertConflictShowsMarkersWithoutContinue(t *testing.T)
 	if h.u.middleTab != 0 {
 		t.Fatalf("conflict left tab %d", h.u.middleTab)
 	}
-	h.want("Conflicted")
+	h.want("Conflicted", "Edit in GitOwl", "Mark resolved", "Abort")
 	if _, ok := h.tt.Find("Continue"); ok {
 		t.Fatalf("showed Continue after revert conflict in %q", h.tt.Texts())
-	}
-	if _, ok := h.tt.Find("Abort"); ok {
-		t.Fatalf("showed Abort after revert conflict in %q", h.tt.Texts())
 	}
 }
 
@@ -187,10 +184,7 @@ func TestChromeCommitMenuNewBranchAndNewTagReuseDialog(t *testing.T) {
 
 	h.click("All commits")
 	h.chooseCommitMenu("Older", "New tag")
-	h.want("New Branch", h.u.t("newTagFromCommit", "hash", c.Short(), "subject", "Older"), "Tag name", "Create Tag")
-	if h.tt.HasText("Annotation") || h.tt.HasText("Message") {
-		t.Fatalf("tag dialog grew an annotation field: %q", h.tt.Texts())
-	}
+	h.want("New Branch", h.u.t("newTagFromCommit", "hash", c.Short(), "subject", "Older"), "Tag name", "Message (optional)", "Create Tag")
 	h.tt.Type("v-older")
 	h.tt.Frame()
 	h.click("Create Tag")

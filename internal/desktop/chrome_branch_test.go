@@ -97,10 +97,7 @@ func TestChromeBranchMenuNewTagReusesDialog(t *testing.T) {
 	h, dir := chromeTopicRepo(t)
 	h.openBranchFolders()
 	h.chooseBranchMenu("topic", "New tag")
-	h.want("New Branch", "Tags this branch: topic.", "Tag name", "Create Tag")
-	if h.tt.HasText("Annotation") || h.tt.HasText("Message") {
-		t.Fatalf("tag dialog grew an annotation field: %q", h.tt.Texts())
-	}
+	h.want("New Branch", "Tags this branch: topic.", "Tag name", "Message (optional)", "Create Tag")
 	h.tt.Type("v-topic")
 	h.tt.Frame()
 	h.click("Create Tag")
