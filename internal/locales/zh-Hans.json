@@ -834,5 +834,13 @@
   "submoduleOpen": "打开仓库",
   "submoduleUpdateAll": "更新子模块",
   "submoduleUpdatedToast": "子模块已更新",
-  "conflictResolvedReady": "所有冲突已解决。"
+  "conflictResolvedReady": "所有冲突已解决。",
+  "conflictResolvedRevert": "所有还原冲突已解决。",
+  "conflictResolvedMerge": "所有合并冲突已解决。",
+  "conflictResolvedRebase": "所有变基冲突已解决。",
+  "conflictResolvedCherryPick": "所有拣选冲突已解决。",
+  "errorConflictMarkers": "此文件仍包含冲突标记，请先移除标记再标记为已解决。",
+  "errorOperationNoProgress": "当前没有正在进行的合并、变基、拣选或还原操作。",
+  "errorOperationConflicts": "请先解决剩余冲突再继续。",
+  "newTag": "新建标签"
 }

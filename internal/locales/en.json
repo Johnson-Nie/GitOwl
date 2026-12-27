@@ -842,5 +842,13 @@
   "submoduleOpen": "Open repository",
   "submoduleUpdateAll": "Update submodules",
   "submoduleUpdatedToast": "Submodules updated",
-  "conflictResolvedReady": "All conflicts are resolved."
+  "conflictResolvedReady": "All conflicts are resolved.",
+  "conflictResolvedRevert": "All revert conflicts are resolved.",
+  "conflictResolvedMerge": "All merge conflicts are resolved.",
+  "conflictResolvedRebase": "All rebase conflicts are resolved.",
+  "conflictResolvedCherryPick": "All cherry-pick conflicts are resolved.",
+  "errorConflictMarkers": "This file still contains conflict markers. Remove them before marking it resolved.",
+  "errorOperationNoProgress": "No merge, rebase, cherry-pick, or revert is in progress.",
+  "errorOperationConflicts": "Resolve the remaining conflicts before continuing.",
+  "newTag": "New Tag"
 }

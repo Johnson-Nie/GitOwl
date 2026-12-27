@@ -36,9 +36,11 @@ func TestConflictMergeResolveAndContinue(t *testing.T) {
 		t.Fatalf("unexpected conflict state: %+v", st)
 	}
 
-	// Still has markers -> refused.
+	// Still has markers -> refused with CodeConflictMarkers.
 	if _, err := repo.ResolveConflictFile(context.Background(), "f.txt"); err == nil {
 		t.Fatal("expected refusal while conflict markers remain")
+	} else if CodeOf(err) != CodeConflictMarkers {
+		t.Fatalf("expected CodeConflictMarkers, got %v", err)
 	}
 
 	// Remove markers, resolve, continue.

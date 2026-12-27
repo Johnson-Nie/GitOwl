@@ -156,8 +156,19 @@ func (u *UI) conflictResolvedBanner(c *ui.Context, tk kitTokens) {
 		return
 	}
 	busy := u.writing() || (revertReady && u.reverting())
+	msg := u.t("conflictResolvedReady")
+	switch {
+	case revertReady:
+		msg = u.t("conflictResolvedRevert")
+	case u.conflict.status.Kind == workflow.ConflictMerge:
+		msg = u.t("conflictResolvedMerge")
+	case u.conflict.status.Kind == workflow.ConflictRebase:
+		msg = u.t("conflictResolvedRebase")
+	case u.conflict.status.Kind == workflow.ConflictCherryPick:
+		msg = u.t("conflictResolvedCherryPick")
+	}
 	ui.Row(c).FillWidth().Padding(0, 12, 8).Gap(8).AlignItems(ui.Center).Shrink(0).Children(func() {
-		ui.Text(c, u.t("conflictResolvedReady")).FontSize(12).TextColor(tk.accent).Wrap().Grow(1).MinWidth(0)
+		ui.Text(c, msg).FontSize(12).TextColor(tk.accent).Wrap().Grow(1).MinWidth(0)
 		if kitPrimaryButton(c, u.t("revertContinue"), tk, busy).Clicked() {
 			if revertReady {
 				u.continueRevert()

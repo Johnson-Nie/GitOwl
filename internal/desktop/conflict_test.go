@@ -41,7 +41,7 @@ func TestConflictResolvedBannerContinuesMerge(t *testing.T) {
 	h.tt.Frame()
 
 	// Banner must appear now that no conflicted files remain.
-	h.want("All conflicts are resolved.", "Continue", "Abort")
+	h.want("All merge conflicts are resolved.", "Continue", "Abort")
 	h.click("Continue")
 	h.tt.Frame()
 

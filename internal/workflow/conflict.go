@@ -16,6 +16,15 @@ const (
 	ConflictCherryPick ConflictKind = "cherry-pick"
 )
 
+const (
+	// CodeConflictMarkers: a file being marked resolved still contains Git conflict markers.
+	CodeConflictMarkers Code = "ConflictMarkers"
+	// CodeOperationNoProgress: no revert, merge, rebase or cherry-pick is in progress.
+	CodeOperationNoProgress Code = "OperationNoProgress"
+	// CodeOperationConflicts: unresolved conflicts remain for the active operation.
+	CodeOperationConflicts Code = "OperationConflicts"
+)
+
 // ConflictStatus reports an in-progress merge, rebase, cherry-pick or revert
 // and the unmerged paths still needing resolution.
 type ConflictStatus struct {
@@ -122,7 +131,7 @@ func (r *Repository) ResolveConflictFile(ctx context.Context, path string) (Snap
 	if marked, err := hasConflictMarkers(abs); err != nil {
 		return snap, err
 	} else if marked {
-		return snap, &Error{Code: CodeRevertConflicts, Detail: path}
+		return snap, &Error{Code: CodeConflictMarkers, Detail: path}
 	}
 	if _, err := r.run(ctx, "--literal-pathspecs", "add", "--", path); err != nil {
 		after, _ := r.read(ctx)
@@ -143,7 +152,7 @@ func (r *Repository) AbortConflict(ctx context.Context) (Snapshot, error) {
 	}
 	if kind == ConflictNone {
 		snap, _ := r.read(ctx)
-		return snap, &Error{Code: CodeRevertNoProgress}
+		return snap, &Error{Code: CodeOperationNoProgress}
 	}
 	if _, err := r.run(ctx, string(kind), "--abort"); err != nil {
 		after, _ := r.read(ctx)
@@ -165,11 +174,11 @@ func (r *Repository) ContinueConflict(ctx context.Context) (Snapshot, error) {
 	}
 	if !status.Active() {
 		snap, _ := r.read(ctx)
-		return snap, &Error{Code: CodeRevertNoProgress}
+		return snap, &Error{Code: CodeOperationNoProgress}
 	}
 	if len(status.Conflicted) > 0 {
 		snap, _ := r.read(ctx)
-		return snap, &Error{Code: CodeRevertConflicts}
+		return snap, &Error{Code: CodeOperationConflicts}
 	}
 	if _, err := r.run(ctx, "-c", "core.editor=true", string(status.Kind), "--continue"); err != nil {
 		after, _ := r.read(ctx)
