@@ -360,6 +360,10 @@ func (u *UI) settingsNavItem(c *ui.Context, cat settingsCategory, on bool, tk ki
 		if on {
 			txt.FontWeight(600)
 		}
+		if cat.ID == "about" && u.update.available {
+			ui.Box(c).Grow(1)
+			ui.Box(c).Size(7, 7).Radius(4).Background(tk.accent).Shrink(0)
+		}
 	})
 	if b.Clicked() {
 		u.set.state.Category = cat.ID
