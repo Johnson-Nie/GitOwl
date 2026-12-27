@@ -89,7 +89,7 @@ type UI struct {
 	// soft-wraps long lines rather than scrolling them. Both are the
 	// user's choice, kept for the window and shared by Changes and
 	// History; a narrow window forces Unified until it widens again.
-	diffSplit, diffWrap bool
+	diffSplit, diffWrap, diffIgnoreWS bool
 	wt                  workingTree
 	cm                  composer
 	hist                history

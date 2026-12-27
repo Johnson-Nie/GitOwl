@@ -87,6 +87,19 @@ func (u *UI) chromeDiffControls(c *ui.Context, p *diffPane, tk kitTokens) {
 		if wrap.Clicked() {
 			u.diffWrap = !u.diffWrap
 		}
+		wsLabel := u.t("diffIgnoreWhitespace")
+		ws := kitSecondaryButton(c, wsLabel, tk, false).Height(28)
+		ws.Tooltip(u.t("diffIgnoreWhitespaceHint"))
+		if u.diffIgnoreWS {
+			ws.Background(tk.accent.Alpha(.14)).Border(1, tk.accent)
+		}
+		u.chromeMarkFocus(ws)
+		if ws.Clicked() {
+			u.diffIgnoreWS = !u.diffIgnoreWS
+			if i, ok := u.wt.row(p.key); ok {
+				u.loadDiff(u.wt.rows[i].change)
+			}
+		}
 		if u.opts.Launch != nil || p.key.area == workflow.Unstaged || p.key.area == workflow.Untracked {
 			i, ok := u.wt.row(p.key)
 			if ok {

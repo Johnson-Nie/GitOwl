@@ -158,6 +158,23 @@ func TestDiffSplitScreenshots(t *testing.T) {
 	diffShot(t, h, "07-narrow")
 }
 
+func TestChromeDiffIgnoreWhitespaceToggle(t *testing.T) {
+	h, dir := chromeRepo(t, 1280, 800)
+	gittest.Write(t, filepath.Join(dir, "ws.txt"), "a b\n")
+	h.Commit(dir, "Initial")
+	gittest.Write(t, filepath.Join(dir, "ws.txt"), "a   b\n")
+	h.u.Refresh()
+	h.tt.Frame()
+	h.selectFile(workflow.Unstaged, "ws.txt")
+	if h.u.wt.diff == nil || !h.u.wt.diff.info.HasText() {
+		t.Fatalf("expected plain diff text: %+v", h.u.wt.diff)
+	}
+	h.click("Ignore WS")
+	if !h.u.diffIgnoreWS || h.u.wt.diff == nil || h.u.wt.diff.info.HasText() {
+		t.Fatalf("ignore-ws did not hide whitespace diff: flag=%v diff=%+v", h.u.diffIgnoreWS, h.u.wt.diff)
+	}
+}
+
 // TestDiffViewCombinationsStageTheSourceHunk stages and unstages a hunk in
 // each of the four view/wrap combinations, checking the index each time:
 // the staging is bound to the source hunk, not the on-screen layout, so the

@@ -385,8 +385,9 @@ func (u *UI) loadDiff(ch workflow.Change) {
 		w.diff = &diffPane{key: key, caretHunk: -1, scrollHunk: -1}
 	}
 	w.diff.loading = true
+	ignoreWS := u.diffIgnoreWS
 	u.background(func() func() {
-		info, err := repo.FileDiff(context.Background(), ch)
+		info, err := repo.FileDiffWith(context.Background(), ch, workflow.DiffOptions{IgnoreWhitespace: ignoreWS})
 		var state *editor.DiffState
 		if err == nil && info.HasText() {
 			state, err = diffState(info.Patch, ch.Path)

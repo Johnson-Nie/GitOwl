@@ -863,5 +863,8 @@
   "deleteRemoteBranchTitle": "删除 {branch}？",
   "deleteRemoteBranchBody": "这将从远端 {remote} 删除分支 {branch}。",
   "deleteRemoteBranchConfirm": "删除远端分支",
-  "remoteBranchDeletedToast": "已删除 {branch}"
+  "remoteBranchDeletedToast": "已删除 {branch}",
+  "diffIgnoreWhitespace": "忽略空白",
+  "diffIgnoreWhitespaceHint": "忽略仅空白字符的变更（-w）。开启时暂存/取消暂存区块不可用。",
+  "errorDiffIgnoreWhitespace": "当前已忽略空白（-w）；关闭后才能按区块暂存或取消暂存。"
 }

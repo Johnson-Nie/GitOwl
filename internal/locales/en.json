@@ -871,5 +871,8 @@
   "deleteRemoteBranchTitle": "Delete {branch}?",
   "deleteRemoteBranchBody": "This deletes branch {branch} from remote {remote}.",
   "deleteRemoteBranchConfirm": "Delete Remote Branch",
-  "remoteBranchDeletedToast": "Deleted {branch}"
+  "remoteBranchDeletedToast": "Deleted {branch}",
+  "diffIgnoreWhitespace": "Ignore WS",
+  "diffIgnoreWhitespaceHint": "Ignore whitespace-only changes (-w). Hunk staging is disabled while on.",
+  "errorDiffIgnoreWhitespace": "Ignoring whitespace (-w); turn it off to stage or unstage hunks."
 }

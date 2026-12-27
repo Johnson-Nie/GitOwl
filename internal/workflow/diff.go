@@ -45,13 +45,35 @@ var diffOptions = []string{
 	"--src-prefix=a/", "--dst-prefix=b/", "--submodule=short", "--find-renames",
 }
 
+// CodeDiffIgnoreWhitespace marks a diff read with whitespace ignored, where
+// hunk staging is disabled because line context may differ from the file.
+const CodeDiffIgnoreWhitespace Code = "DiffIgnoreWhitespace"
+
+// DiffOptions configures optional flags for reading a diff.
+type DiffOptions struct {
+	IgnoreWhitespace bool
+}
+
 // FileDiff returns ch's diff in its area: the index against HEAD for staged
 // changes (against the empty tree before the first commit), the working tree
 // against the index for unstaged ones, and the whole file for untracked ones.
 func (r *Repository) FileDiff(ctx context.Context, ch Change) (Diff, error) {
-	d, err := r.fileDiff(ctx, ch)
+	return r.FileDiffWith(ctx, ch, DiffOptions{})
+}
+
+// FileDiffWith returns ch's diff with the requested options. When
+// IgnoreWhitespace is set, hunk actions are disabled (NoHunks is set to
+// CodeDiffIgnoreWhitespace).
+func (r *Repository) FileDiffWith(ctx context.Context, ch Change, opts DiffOptions) (Diff, error) {
+	d, err := r.fileDiff(ctx, ch, opts)
 	if err == nil {
-		d.NoHunks = hunkSupport(d)
+		if opts.IgnoreWhitespace {
+			if d.HasText() {
+				d.NoHunks = CodeDiffIgnoreWhitespace
+			}
+		} else {
+			d.NoHunks = hunkSupport(d)
+		}
 	}
 	return d, err
 }
@@ -61,7 +83,7 @@ func (r *Repository) runDiffLimit(ctx context.Context, ok []int, args ...string)
 	return out, truncated, gitFailure(err)
 }
 
-func (r *Repository) fileDiff(ctx context.Context, ch Change) (Diff, error) {
+func (r *Repository) fileDiff(ctx context.Context, ch Change, opts DiffOptions) (Diff, error) {
 	d := Diff{Change: ch}
 	switch {
 	case ch.Conflicted:
@@ -71,22 +93,26 @@ func (r *Repository) fileDiff(ctx context.Context, ch Change) (Diff, error) {
 		d.Submodule = true
 		return d, nil
 	}
+	extra := diffOptions
+	if opts.IgnoreWhitespace {
+		extra = append(append([]string(nil), diffOptions...), "-w")
+	}
 	var out []byte
 	var truncated bool
 	var err error
 	switch ch.Area {
 	case Staged:
-		args := append([]string{"--literal-pathspecs", "diff", "--cached"}, diffOptions...)
+		args := append([]string{"--literal-pathspecs", "diff", "--cached"}, extra...)
 		args = append(args, "--", ch.Path)
 		if ch.OrigPath != "" {
 			args = append(args, ch.OrigPath)
 		}
 		out, truncated, err = r.runDiffLimit(ctx, nil, args...)
 	case Unstaged:
-		args := append([]string{"--literal-pathspecs", "diff"}, diffOptions...)
+		args := append([]string{"--literal-pathspecs", "diff"}, extra...)
 		out, truncated, err = r.runDiffLimit(ctx, nil, append(args, "--", ch.Path)...)
 	case Untracked:
-		args := append([]string{"diff", "--no-index"}, diffOptions...)
+		args := append([]string{"diff", "--no-index"}, extra...)
 		out, truncated, err = r.runDiffLimit(ctx, []int{1}, append(args, "--", "/dev/null", ch.Path)...)
 	}
 	if err != nil {

@@ -141,3 +141,29 @@ func TestDiffStagedRename(t *testing.T) {
 		t.Fatalf("rename:\n%s", d.Patch)
 	}
 }
+
+func TestFileDiffIgnoreWhitespace(t *testing.T) {
+	e := newEnv(t)
+	dir := e.repo()
+	write(t, filepath.Join(dir, "ws.txt"), "hello world\nkeep\n")
+	e.commit(dir, "Initial")
+	write(t, filepath.Join(dir, "ws.txt"), "hello   world\nkeep\n")
+	repo, snap := e.open(dir)
+	ch := find(t, snap.Unstaged, "ws.txt")
+	plain, err := repo.FileDiff(context.Background(), ch)
+	if err != nil || !plain.HasText() {
+		t.Fatalf("plain diff: %+v, %v", plain, err)
+	}
+	ws, err := repo.FileDiffWith(context.Background(), ch, DiffOptions{IgnoreWhitespace: true})
+	if err != nil || ws.HasText() {
+		t.Fatalf("ignore-ws diff should have no text change: %+v, %v", ws, err)
+	}
+
+	write(t, filepath.Join(dir, "ws.txt"), "hello   world\nchanged\n")
+	_, snap = e.open(dir)
+	ch = find(t, snap.Unstaged, "ws.txt")
+	ws, err = repo.FileDiffWith(context.Background(), ch, DiffOptions{IgnoreWhitespace: true})
+	if err != nil || !ws.HasText() || ws.NoHunks != CodeDiffIgnoreWhitespace {
+		t.Fatalf("ignore-ws real change: %+v, %v", ws, err)
+	}
+}
