@@ -818,5 +818,11 @@
   "magpieOpen": "打开 Magpie",
   "stagedChangedAgain": "已暂存的文件又有新改动。",
   "bubbleDraftLabel": "AI 草稿",
-  "bubbleMessageLabel": "你的提交信息"
+  "bubbleMessageLabel": "你的提交信息",
+  "updateCheck": "检查更新",
+  "updateChecking": "正在检查更新…",
+  "updateAvailable": "发现新版本：v{version}",
+  "updateOpenRelease": "打开发布页",
+  "updateUpToDate": "已是最新版本。",
+  "updateCheckFailed": "检查更新失败：{error}"
 }

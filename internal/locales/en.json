@@ -826,5 +826,11 @@
   "magpieOpen": "Open Magpie",
   "stagedChangedAgain": "Staged files have new changes.",
   "bubbleDraftLabel": "AI draft",
-  "bubbleMessageLabel": "Your message"
+  "bubbleMessageLabel": "Your message",
+  "updateCheck": "Check for Updates",
+  "updateChecking": "Checking for Updates…",
+  "updateAvailable": "Update available: v{version}",
+  "updateOpenRelease": "Open Release",
+  "updateUpToDate": "You're up to date.",
+  "updateCheckFailed": "Update check failed: {error}"
 }

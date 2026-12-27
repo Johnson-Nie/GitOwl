@@ -1,0 +1,163 @@
+package desktop
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+const (
+	defaultUpdateAPIURL  = "https://api.github.com/repos/S0z1e/GitOwl/releases/latest"
+	defaultReleaseWebURL = "https://github.com/S0z1e/GitOwl/releases/latest"
+)
+
+type updateState struct {
+	checking  bool
+	checked   bool
+	available bool
+	latest    string
+	url       string
+	err       string
+	// apiURL overrides defaultUpdateAPIURL in tests.
+	apiURL string
+}
+
+type githubRelease struct {
+	TagName string `json:"tag_name"`
+	HTMLURL string `json:"html_url"`
+}
+
+// compareVersions compares two dotted version strings (ignoring a leading "v").
+// It returns 1 when latest > current, -1 when latest < current, and 0 when equal.
+func compareVersions(current, latest string) int {
+	a := parseVersionParts(current)
+	b := parseVersionParts(latest)
+	n := max(len(a), len(b))
+	for i := range n {
+		var x, y int
+		if i < len(a) {
+			x = a[i]
+		}
+		if i < len(b) {
+			y = b[i]
+		}
+		if y > x {
+			return 1
+		}
+		if y < x {
+			return -1
+		}
+	}
+	return 0
+}
+
+func parseVersionParts(v string) []int {
+	v = strings.TrimSpace(strings.TrimPrefix(v, "v"))
+	if i := strings.IndexAny(v, "-+"); i >= 0 {
+		v = v[:i]
+	}
+	if v == "" {
+		return nil
+	}
+	fields := strings.Split(v, ".")
+	parts := make([]int, 0, len(fields))
+	for _, f := range fields {
+		n, err := strconv.Atoi(f)
+		if err != nil {
+			n = 0
+		}
+		parts = append(parts, n)
+	}
+	return parts
+}
+
+func (u *UI) checkForUpdates() {
+	if u.update.checking {
+		return
+	}
+	u.update.checking = true
+	u.update.err = ""
+	endpoint := u.update.apiURL
+	if endpoint == "" {
+		endpoint = defaultUpdateAPIURL
+	}
+	current := u.opts.Version
+	u.background(func() func() {
+		rel, err := fetchLatestRelease(endpoint, current)
+		return func() {
+			u.update.checking = false
+			u.update.checked = true
+			if err != nil {
+				u.update.available = false
+				u.update.err = err.Error()
+				return
+			}
+			u.update.latest = strings.TrimPrefix(rel.TagName, "v")
+			u.update.url = rel.HTMLURL
+			if u.update.url == "" {
+				u.update.url = defaultReleaseWebURL
+			}
+			u.update.available = compareVersions(current, rel.TagName) > 0
+		}
+	})
+}
+
+func fetchLatestRelease(endpoint, version string) (githubRelease, error) {
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+	if err != nil {
+		return githubRelease{}, err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	ua := "GitOwl"
+	if version != "" {
+		ua = "GitOwl/" + version
+	}
+	req.Header.Set("User-Agent", ua)
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return githubRelease{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return githubRelease{}, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	var rel githubRelease
+	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
+		return githubRelease{}, err
+	}
+	return rel, nil
+}
+
+func (u *UI) aboutUpdateControls(c *ui.Context, tk kitTokens) {
+	ui.Column(c).AlignItems(ui.Center).Gap(8).Padding(8, 0, 0, 0).Children(func() {
+		label := u.t("updateCheck")
+		if u.update.checking {
+			label = u.t("updateChecking")
+		}
+		if kitSecondaryButton(c, label, tk, u.update.checking).Clicked() {
+			u.checkForUpdates()
+		}
+		switch {
+		case u.update.err != "":
+			ui.Text(c, u.t("updateCheckFailed", "error", u.update.err)).
+				FontSize(12).TextColor(tk.del).Wrap().TextAlign(ui.Center)
+		case u.update.checked && u.update.available:
+			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
+				ui.Text(c, u.t("updateAvailable", "version", u.update.latest)).
+					FontSize(12).TextColor(tk.accent)
+				if kitPrimaryButton(c, u.t("updateOpenRelease"), tk, false).Clicked() {
+					u.openURL(u.update.url)
+				}
+			})
+		case u.update.checked:
+			ui.Text(c, u.t("updateUpToDate")).FontSize(12).TextColor(tk.muted)
+		}
+	})
+}

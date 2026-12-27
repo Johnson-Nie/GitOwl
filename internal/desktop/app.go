@@ -118,6 +118,7 @@ type UI struct {
 	cmp             compareState
 	stv             stashView
 	term            terminalPanel
+	update          updateState
 	editorPane      editorPane
 	// copyPending is text to write to the clipboard on the next frame,
 	// after a menu item that has no drawing context.

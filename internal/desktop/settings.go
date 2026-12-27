@@ -218,6 +218,7 @@ func (u *UI) settingsCategories() []settingsCategory {
 						ui.Text(c, u.t("aboutVersion", "version", u.opts.Version)).FontSize(13).TextColor(tk.muted)
 					}
 					ui.Text(c, u.t("aboutBody")).Wrap().TextAlign(ui.Center).TextColor(tk.muted)
+					u.aboutUpdateControls(c, tk)
 				})
 			},
 		}}}},
