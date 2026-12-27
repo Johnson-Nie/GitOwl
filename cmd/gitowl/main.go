@@ -140,6 +140,7 @@ func main() {
 		win.OnFocus(u.Refresh)
 		win.Show()
 		win.Focus()
+		u.CheckForUpdates()
 		if path := startPath(os.Args[1:]); path != "" {
 			u.OpenPath(path)
 		}

@@ -76,12 +76,24 @@ func parseVersionParts(v string) []int {
 	return parts
 }
 
+// CheckForUpdates checks GitHub Releases silently in the background.
+// Network errors are ignored so offline launches stay quiet.
+func (u *UI) CheckForUpdates() {
+	u.startUpdateCheck(true)
+}
+
 func (u *UI) checkForUpdates() {
+	u.startUpdateCheck(false)
+}
+
+func (u *UI) startUpdateCheck(silent bool) {
 	if u.update.checking {
 		return
 	}
 	u.update.checking = true
-	u.update.err = ""
+	if !silent {
+		u.update.err = ""
+	}
 	endpoint := u.update.apiURL
 	if endpoint == "" {
 		endpoint = defaultUpdateAPIURL
@@ -91,12 +103,16 @@ func (u *UI) checkForUpdates() {
 		rel, err := fetchLatestRelease(endpoint, current)
 		return func() {
 			u.update.checking = false
-			u.update.checked = true
 			if err != nil {
-				u.update.available = false
-				u.update.err = err.Error()
+				if !silent {
+					u.update.checked = true
+					u.update.available = false
+					u.update.err = err.Error()
+				}
 				return
 			}
+			u.update.checked = true
+			u.update.err = ""
 			u.update.latest = strings.TrimPrefix(rel.TagName, "v")
 			u.update.url = rel.HTMLURL
 			if u.update.url == "" {
