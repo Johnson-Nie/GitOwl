@@ -136,8 +136,15 @@ func (r *Runner) RunStatus(ctx context.Context, dir string, stdin io.Reader, ok 
 // there is more, it stops Git and reports truncated, without an error, so
 // a large output is never held in memory whole.
 func (r *Runner) RunLimit(ctx context.Context, dir string, limit int, args ...string) (out []byte, truncated bool, err error) {
+	out, truncated, _, err = r.RunLimitStatus(ctx, dir, limit, nil, args...)
+	return out, truncated, err
+}
+
+// RunLimitStatus is RunLimit that also accepts the exit codes in ok, as git
+// diff --no-index exits 1 when the files differ.
+func (r *Runner) RunLimitStatus(ctx context.Context, dir string, limit int, ok []int, args ...string) (out []byte, truncated bool, code int, err error) {
 	if r == nil || r.Path == "" {
-		return nil, false, ErrNotFound
+		return nil, false, -1, ErrNotFound
 	}
 	parent := ctx
 	ctx, cancel := context.WithCancel(ctx)
@@ -149,16 +156,16 @@ func (r *Runner) RunLimit(ctx context.Context, dir string, limit int, args ...st
 	cmd.Stderr = &stderr
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, false, err
+		return nil, false, -1, err
 	}
 	if err := cmd.Start(); err != nil {
 		if errors.Is(err, exec.ErrNotFound) {
-			return nil, false, ErrNotFound
+			return nil, false, -1, ErrNotFound
 		}
 		if _, serr := os.Stat(r.Path); serr != nil {
-			return nil, false, ErrNotFound
+			return nil, false, -1, ErrNotFound
 		}
-		return nil, false, err
+		return nil, false, -1, err
 	}
 	out, rerr := io.ReadAll(io.LimitReader(pipe, int64(limit)+1))
 	if len(out) > limit {
@@ -168,15 +175,19 @@ func (r *Runner) RunLimit(ctx context.Context, dir string, limit int, args ...st
 	werr := cmd.Wait()
 	switch {
 	case parent.Err() != nil:
-		return nil, false, parent.Err()
+		return nil, false, -1, parent.Err()
 	case truncated:
-		return out, true, nil
+		return out, true, -1, nil
 	case rerr != nil:
-		return nil, false, rerr
+		return nil, false, -1, rerr
 	}
 	var exit *exec.ExitError
 	if errors.As(werr, &exit) {
-		return out, false, &Error{Args: args, ExitCode: exit.ExitCode(), Stderr: stderr.String()}
+		code = exit.ExitCode()
+		if slices.Contains(ok, code) {
+			return out, false, code, nil
+		}
+		return out, false, code, &Error{Args: args, ExitCode: code, Stderr: stderr.String()}
 	}
-	return out, false, werr
+	return out, false, 0, werr
 }

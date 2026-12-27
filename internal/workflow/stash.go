@@ -131,9 +131,12 @@ func (r *Repository) StashDiff(ctx context.Context, ref, path string) (Diff, err
 			break
 		}
 	}
-	out, err := r.stashPathDiff(ctx, st.Ref, path)
+	out, truncated, err := r.stashPathDiff(ctx, st.Ref, path)
 	if err != nil {
 		return Diff{}, err
+	}
+	if truncated {
+		return Diff{Change: ch, TooLarge: true}, nil
 	}
 	return classify(Diff{Change: ch}, out), nil
 }
@@ -191,25 +194,25 @@ func changesFromRaw(raw []byte) ([]Change, error) {
 	return files, nil
 }
 
-func (r *Repository) stashPathDiff(ctx context.Context, ref, path string) ([]byte, error) {
+func (r *Repository) stashPathDiff(ctx context.Context, ref, path string) ([]byte, bool, error) {
 	args := append([]string{"--literal-pathspecs", "diff"}, diffOptions...)
-	out, err := r.run(ctx, append(args, ref+"^1", ref, "--", path)...)
+	out, truncated, err := r.runDiffLimit(ctx, nil, append(args, ref+"^1", ref, "--", path)...)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	if len(out) > 0 {
-		return out, nil
+	if truncated || len(out) > 0 {
+		return out, truncated, nil
 	}
 	third, ok := r.stashUntracked(ctx, ref)
 	if !ok {
-		return out, nil
+		return out, false, nil
 	}
 	empty, err := r.emptyTree(ctx)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	args = append([]string{"--literal-pathspecs", "diff"}, diffOptions...)
-	return r.run(ctx, append(args, empty, third, "--", path)...)
+	return r.runDiffLimit(ctx, nil, append(args, empty, third, "--", path)...)
 }
 
 func (r *Repository) stashUntracked(ctx context.Context, ref string) (string, bool) {

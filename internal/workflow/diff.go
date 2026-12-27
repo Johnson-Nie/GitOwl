@@ -56,6 +56,11 @@ func (r *Repository) FileDiff(ctx context.Context, ch Change) (Diff, error) {
 	return d, err
 }
 
+func (r *Repository) runDiffLimit(ctx context.Context, ok []int, args ...string) ([]byte, bool, error) {
+	out, truncated, _, err := r.app.git.RunLimitStatus(ctx, r.root, MaxPatchBytes, ok, args...)
+	return out, truncated, gitFailure(err)
+}
+
 func (r *Repository) fileDiff(ctx context.Context, ch Change) (Diff, error) {
 	d := Diff{Change: ch}
 	switch {
@@ -67,6 +72,7 @@ func (r *Repository) fileDiff(ctx context.Context, ch Change) (Diff, error) {
 		return d, nil
 	}
 	var out []byte
+	var truncated bool
 	var err error
 	switch ch.Area {
 	case Staged:
@@ -75,17 +81,20 @@ func (r *Repository) fileDiff(ctx context.Context, ch Change) (Diff, error) {
 		if ch.OrigPath != "" {
 			args = append(args, ch.OrigPath)
 		}
-		out, err = r.run(ctx, args...)
+		out, truncated, err = r.runDiffLimit(ctx, nil, args...)
 	case Unstaged:
 		args := append([]string{"--literal-pathspecs", "diff"}, diffOptions...)
-		out, err = r.run(ctx, append(args, "--", ch.Path)...)
+		out, truncated, err = r.runDiffLimit(ctx, nil, append(args, "--", ch.Path)...)
 	case Untracked:
 		args := append([]string{"diff", "--no-index"}, diffOptions...)
-		out, _, err = r.app.git.RunStatus(ctx, r.root, nil, []int{1}, append(args, "--", "/dev/null", ch.Path)...)
-		err = gitFailure(err)
+		out, truncated, err = r.runDiffLimit(ctx, []int{1}, append(args, "--", "/dev/null", ch.Path)...)
 	}
 	if err != nil {
 		return Diff{}, err
+	}
+	if truncated {
+		d.TooLarge = true
+		return d, nil
 	}
 	return classify(d, out), nil
 }

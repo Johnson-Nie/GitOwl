@@ -160,9 +160,13 @@ func (r *Repository) CommitFileDiff(ctx context.Context, d CommitDetail, f Chang
 	if f.OrigPath != "" {
 		args = append(args, f.OrigPath)
 	}
-	patch, err := r.run(ctx, args...)
+	patch, truncated, err := r.runDiffLimit(ctx, nil, args...)
 	if err != nil {
 		return Diff{}, err
+	}
+	if truncated {
+		out.TooLarge = true
+		return out, nil
 	}
 	return classify(out, patch), nil
 }

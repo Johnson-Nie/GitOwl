@@ -60,3 +60,21 @@ func TestRunLimit(t *testing.T) {
 		t.Fatalf("cancelled: %v", err)
 	}
 }
+
+func TestRunLimitStatusAcceptsOKExitCodes(t *testing.T) {
+	r, dir := testRunner(t)
+	ctx := context.Background()
+	big := strings.Repeat("0123456789abcdef\n", 512)
+	if err := os.WriteFile(filepath.Join(dir, "new.txt"), []byte(big), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// git diff --no-index exits 1 when files differ.
+	out, truncated, code, err := r.RunLimitStatus(ctx, dir, len(big)+4096, []int{1}, "diff", "--no-index", "--", "/dev/null", "new.txt")
+	if err != nil || truncated || code != 1 || len(out) == 0 {
+		t.Fatalf("under limit: len=%d truncated=%v code=%d err=%v", len(out), truncated, code, err)
+	}
+	out, truncated, _, err = r.RunLimitStatus(ctx, dir, 128, []int{1}, "diff", "--no-index", "--", "/dev/null", "new.txt")
+	if err != nil || !truncated || len(out) != 128 {
+		t.Fatalf("over limit: len=%d truncated=%v err=%v", len(out), truncated, err)
+	}
+}

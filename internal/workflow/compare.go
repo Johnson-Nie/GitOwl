@@ -75,9 +75,13 @@ func (r *Repository) CompareFileDiff(ctx context.Context, cmp CompareResult, f C
 	if f.OrigPath != "" {
 		args = append(args, f.OrigPath)
 	}
-	out, _, err := r.app.git.RunStatus(ctx, r.root, nil, []int{1}, args...)
+	out, truncated, err := r.runDiffLimit(ctx, []int{1}, args...)
 	if err != nil {
-		return Diff{}, gitFailure(err)
+		return Diff{}, err
+	}
+	if truncated {
+		d.TooLarge = true
+		return d, nil
 	}
 	return classify(d, out), nil
 }
