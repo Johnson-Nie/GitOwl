@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"gitowl/internal/git"
 )
@@ -53,13 +54,32 @@ func basis(snap Snapshot) string {
 }
 
 // indexMtime returns the repository index file's modification time as text,
-// or "" when it cannot be read. It consults the worktree's own index via
-// its .git directory, falling back to the conventional path.
+// or "" when it cannot be read. It supports both standard .git directories and
+// linked worktrees whose .git is a "gitdir: ..." file.
 func indexMtime(root string) string {
 	if root == "" {
 		return ""
 	}
-	st, err := os.Stat(filepath.Join(root, ".git", "index"))
+	gitDir := filepath.Join(root, ".git")
+	if info, err := os.Stat(gitDir); err == nil && !info.IsDir() {
+		data, err := os.ReadFile(gitDir)
+		if err != nil {
+			return ""
+		}
+		line, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir:")
+		if !ok {
+			return ""
+		}
+		dir := strings.TrimSpace(line)
+		if dir == "" {
+			return ""
+		}
+		if !filepath.IsAbs(dir) {
+			dir = filepath.Join(root, dir)
+		}
+		gitDir = dir
+	}
+	st, err := os.Stat(filepath.Join(gitDir, "index"))
 	if err != nil {
 		return ""
 	}

@@ -145,22 +145,14 @@ func (u *UI) saveCommitPatch(cm workflow.CommitInfo) {
 				}
 			}
 		}
-		d, err := repo.Detail(context.Background(), cm)
+		patch, err := repo.CommitPatch(context.Background(), cm)
 		if err != nil {
 			return func() { u.report(err) }
 		}
-		var b strings.Builder
-		for _, f := range d.Files {
-			diff, derr := repo.CommitFileDiff(context.Background(), d, f)
-			if derr != nil {
-				return func() { u.report(derr) }
-			}
-			b.WriteString(diff.Patch)
-			if diff.Patch != "" && !strings.HasSuffix(diff.Patch, "\n") {
-				b.WriteByte('\n')
-			}
+		if len(patch) > 0 && patch[len(patch)-1] != '\n' {
+			patch = append(patch, '\n')
 		}
-		if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+		if err := os.WriteFile(path, patch, 0o644); err != nil {
 			return func() { u.report(err) }
 		}
 		return nil

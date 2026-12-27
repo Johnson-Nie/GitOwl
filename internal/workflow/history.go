@@ -85,16 +85,9 @@ func (r *Repository) Detail(ctx context.Context, c CommitInfo) (CommitDetail, er
 	}
 	msg, committer, _ := strings.Cut(string(out), "\x00")
 	d.Message, d.Committer = strings.TrimRight(msg, "\n"), strings.TrimSpace(committer)
-	switch len(c.Parents) {
-	case 0:
-		d.Base = BaseEmptyTree
-		if d.BaseHash, err = r.emptyTree(ctx); err != nil {
-			return d, err
-		}
-	case 1:
-		d.Base, d.BaseHash = BaseParent, c.Parents[0]
-	default:
-		d.Base, d.BaseHash = BaseFirstParent, c.Parents[0]
+	d.Base, d.BaseHash, err = r.commitBase(ctx, c)
+	if err != nil {
+		return d, err
 	}
 	raw, err := r.run(ctx, "diff", "--raw", "-z", "--no-abbrev", "--find-renames", "--no-ext-diff", d.BaseHash, c.Hash, "--")
 	if err != nil {
@@ -146,6 +139,30 @@ func rawKind(s byte) git.Kind {
 		return git.TypeChanged
 	}
 	return git.Modified
+}
+
+func (r *Repository) commitBase(ctx context.Context, c CommitInfo) (Base, string, error) {
+	switch len(c.Parents) {
+	case 0:
+		empty, err := r.emptyTree(ctx)
+		return BaseEmptyTree, empty, err
+	case 1:
+		return BaseParent, c.Parents[0], nil
+	default:
+		return BaseFirstParent, c.Parents[0], nil
+	}
+}
+
+// CommitPatch returns the combined unified diff for commit c against its base
+// in a single git diff invocation (avoiding one process per changed file).
+func (r *Repository) CommitPatch(ctx context.Context, c CommitInfo) ([]byte, error) {
+	_, baseHash, err := r.commitBase(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	args := append([]string{"diff"}, diffOptions...)
+	args = append(args, baseHash, c.Hash, "--")
+	return r.run(ctx, args...)
 }
 
 // CommitFileDiff returns f's diff in commit d against d's base.

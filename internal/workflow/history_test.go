@@ -116,3 +116,25 @@ func TestDetailOfRenameAndBinary(t *testing.T) {
 		t.Fatalf("binary %+v", diff)
 	}
 }
+
+func TestCommitPatchCombinesAllFiles(t *testing.T) {
+	e := newEnv(t)
+	dir := e.repo()
+	write(t, filepath.Join(dir, "a.txt"), "one\n")
+	write(t, filepath.Join(dir, "b.txt"), "two\n")
+	e.commit(dir, "Add two files")
+	r, _ := e.open(dir)
+	ctx := context.Background()
+	commits, _, err := r.History(ctx, 0, 1)
+	if err != nil || len(commits) != 1 {
+		t.Fatalf("history: %v %v", commits, err)
+	}
+	patch, err := r.CommitPatch(ctx, commits[0])
+	if err != nil {
+		t.Fatalf("CommitPatch: %v", err)
+	}
+	text := string(patch)
+	if !strings.Contains(text, "diff --git a/a.txt b/a.txt") || !strings.Contains(text, "diff --git a/b.txt b/b.txt") {
+		t.Fatalf("expected both files in patch:\n%s", text)
+	}
+}

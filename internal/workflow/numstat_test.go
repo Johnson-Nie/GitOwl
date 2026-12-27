@@ -161,3 +161,15 @@ func TestNumstatStaleBasis(t *testing.T) {
 		t.Fatal("result not reported stale after the index moved")
 	}
 }
+
+func TestIndexMtimeResolvesLinkedWorktree(t *testing.T) {
+	e := newEnv(t)
+	dir := e.repo()
+	write(t, filepath.Join(dir, "a.txt"), "one\n")
+	e.commit(dir, "init")
+	wt := filepath.Join(t.TempDir(), "wt")
+	e.git(dir, "worktree", "add", "-q", "-b", "topic", wt)
+	if got := indexMtime(wt); got == "" {
+		t.Fatalf("expected non-empty index mtime for linked worktree %s", wt)
+	}
+}
