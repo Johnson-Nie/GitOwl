@@ -1,0 +1,179 @@
+package workflow
+
+import (
+	"context"
+	"os"
+)
+
+// ConflictKind names an interrupted Git operation in the current worktree.
+type ConflictKind string
+
+const (
+	ConflictNone       ConflictKind = ""
+	ConflictRevert     ConflictKind = "revert"
+	ConflictMerge      ConflictKind = "merge"
+	ConflictRebase     ConflictKind = "rebase"
+	ConflictCherryPick ConflictKind = "cherry-pick"
+)
+
+// ConflictStatus reports an in-progress merge, rebase, cherry-pick or revert
+// and the unmerged paths still needing resolution.
+type ConflictStatus struct {
+	Kind       ConflictKind
+	Conflicted []string
+}
+
+// Active reports whether an operation is currently in progress.
+func (s ConflictStatus) Active() bool { return s.Kind != ConflictNone }
+
+// AllResolved reports an in-progress operation whose conflicts are all staged.
+func (s ConflictStatus) AllResolved() bool { return s.Active() && len(s.Conflicted) == 0 }
+
+// ConflictState detects whether a revert, merge, rebase or cherry-pick is in
+// progress in this worktree and lists its remaining unmerged paths.
+func (r *Repository) ConflictState(ctx context.Context) (ConflictStatus, error) {
+	if !r.Current() {
+		return ConflictStatus{}, &Error{Code: CodeRepositoryClosed}
+	}
+	return r.conflictState(ctx)
+}
+
+func (r *Repository) conflictState(ctx context.Context) (ConflictStatus, error) {
+	kind, err := r.detectConflictKind(ctx)
+	if err != nil {
+		return ConflictStatus{}, err
+	}
+	if kind == ConflictNone {
+		return ConflictStatus{}, nil
+	}
+	snap, err := r.read(ctx)
+	if err != nil {
+		return ConflictStatus{}, err
+	}
+	s := ConflictStatus{Kind: kind}
+	seen := map[string]bool{}
+	for _, ch := range snap.Unstaged {
+		if ch.Conflicted && !seen[ch.Path] {
+			seen[ch.Path] = true
+			s.Conflicted = append(s.Conflicted, ch.Path)
+		}
+	}
+	return s, nil
+}
+
+func (r *Repository) detectConflictKind(ctx context.Context) (ConflictKind, error) {
+	checks := []struct {
+		name string
+		kind ConflictKind
+	}{
+		{"REVERT_HEAD", ConflictRevert},
+		{"MERGE_HEAD", ConflictMerge},
+		{"rebase-merge", ConflictRebase},
+		{"rebase-apply", ConflictRebase},
+		{"CHERRY_PICK_HEAD", ConflictCherryPick},
+	}
+	for _, chk := range checks {
+		p, err := r.gitPath(ctx, chk.name)
+		if err != nil {
+			return ConflictNone, err
+		}
+		if _, err := os.Stat(p); err == nil {
+			return chk.kind, nil
+		} else if !os.IsNotExist(err) {
+			return ConflictNone, fail(CodeNoAccess, err)
+		}
+	}
+	return ConflictNone, nil
+}
+
+// ResolveConflictFile stages an unmerged path after verifying no conflict
+// markers remain in the working-tree file. Unlike MarkResolved, it works for
+// merge, rebase, cherry-pick, stash pop and revert conflicts alike.
+func (r *Repository) ResolveConflictFile(ctx context.Context, path string) (Snapshot, error) {
+	defer r.lockWorktree()()
+	if !r.Current() {
+		return Snapshot{}, &Error{Code: CodeRepositoryClosed}
+	}
+	snap, err := r.read(ctx)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	isConflicted := false
+	for _, ch := range snap.Unstaged {
+		if ch.Conflicted && ch.Path == path {
+			isConflicted = true
+			break
+		}
+	}
+	if !isConflicted {
+		return snap, &Error{Code: CodeStateChanged, Detail: path}
+	}
+	abs, err := r.insidePath(path)
+	if err != nil {
+		return snap, err
+	}
+	if _, serr := os.Stat(abs); os.IsNotExist(serr) {
+		if _, err := r.run(ctx, "--literal-pathspecs", "rm", "-q", "--", path); err != nil {
+			after, _ := r.read(ctx)
+			return after, err
+		}
+		return r.read(ctx)
+	}
+	if marked, err := hasConflictMarkers(abs); err != nil {
+		return snap, err
+	} else if marked {
+		return snap, &Error{Code: CodeRevertConflicts, Detail: path}
+	}
+	if _, err := r.run(ctx, "--literal-pathspecs", "add", "--", path); err != nil {
+		after, _ := r.read(ctx)
+		return after, err
+	}
+	return r.read(ctx)
+}
+
+// AbortConflict aborts the active revert, merge, rebase or cherry-pick.
+func (r *Repository) AbortConflict(ctx context.Context) (Snapshot, error) {
+	defer r.lockWorktree()()
+	if !r.Current() {
+		return Snapshot{}, &Error{Code: CodeRepositoryClosed}
+	}
+	kind, err := r.detectConflictKind(ctx)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if kind == ConflictNone {
+		snap, _ := r.read(ctx)
+		return snap, &Error{Code: CodeRevertNoProgress}
+	}
+	if _, err := r.run(ctx, string(kind), "--abort"); err != nil {
+		after, _ := r.read(ctx)
+		return after, err
+	}
+	return r.read(ctx)
+}
+
+// ContinueConflict finishes the active revert, merge, rebase or cherry-pick
+// once every conflict has been resolved.
+func (r *Repository) ContinueConflict(ctx context.Context) (Snapshot, error) {
+	defer r.lockWorktree()()
+	if !r.Current() {
+		return Snapshot{}, &Error{Code: CodeRepositoryClosed}
+	}
+	status, err := r.conflictState(ctx)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if !status.Active() {
+		snap, _ := r.read(ctx)
+		return snap, &Error{Code: CodeRevertNoProgress}
+	}
+	if len(status.Conflicted) > 0 {
+		snap, _ := r.read(ctx)
+		return snap, &Error{Code: CodeRevertConflicts}
+	}
+	if _, err := r.run(ctx, "-c", "core.editor=true", string(status.Kind), "--continue"); err != nil {
+		after, _ := r.read(ctx)
+		return after, err
+	}
+	return r.read(ctx)
+}
