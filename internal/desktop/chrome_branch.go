@@ -22,7 +22,13 @@ func (u *UI) openBranchForm(kind, from string) {
 
 func (u *UI) openBranchConfirm(kind, name, ours, theirs string) {
 	u.br.form = branchForm{}
-	u.br.confirm = branchConfirm{kind: kind, open: true, name: name, ours: ours, theirs: theirs}
+	confirm := branchConfirm{kind: kind, open: true, name: name, ours: ours, theirs: theirs}
+	if kind == "delete" {
+		if wt, ok := u.branchWorktree(name); ok {
+			confirm.worktreePath = wt.Path
+		}
+	}
+	u.br.confirm = confirm
 }
 
 func (u *UI) chromeBranchDialogs(c *ui.Context) {
@@ -122,6 +128,17 @@ func (u *UI) chromeBranchConfirmDialog(c *ui.Context) {
 	u.chromeFormDialog(c, title, func(tk kitTokens) {
 		ui.Text(c, title).FontWeight(600).FontSize(15).TextColor(tk.text)
 		ui.Text(c, body).Wrap().FontSize(13).TextColor(tk.muted)
+		if p.kind == "delete" && p.worktreePath != "" {
+			on := p.removeWorktree
+			label := u.t("deleteBranchWithWorktree", "path", p.worktreePath)
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				cb := kitCheckbox(c, &on, label, tk, false)
+				if cb.Clicked() {
+					p.removeWorktree = !p.removeWorktree
+				}
+				ui.Text(c, label).FontSize(12).TextColor(tk.muted).PassThrough()
+			})
+		}
 		u.chromeFormButtons(c, tk, action, func() {
 			u.br.confirm = branchConfirm{}
 		}, u.confirmBranchPrompt, false)
@@ -224,7 +241,11 @@ func (u *UI) confirmBranchPrompt() {
 	u.br.confirm = branchConfirm{}
 	switch p.kind {
 	case "delete":
-		u.deleteBranch(p.name)
+		if p.removeWorktree && p.worktreePath != "" {
+			u.deleteBranchWithWorktree(p.name, p.worktreePath)
+		} else {
+			u.deleteBranch(p.name)
+		}
 	case "deleteTag":
 		u.deleteTag(p.name)
 	case "deleteTagRemote":

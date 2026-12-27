@@ -197,6 +197,7 @@
   "createBranch": "Create Branch",
   "deleteBranchTitle": "Delete branch {branch}?",
   "deleteBranchBody": "GitOwl deletes only branches whose commits are already merged. Git refuses an unmerged branch, and GitOwl never forces it.",
+  "deleteBranchWithWorktree": "Also remove linked worktree ({path})",
   "deleteTagTitle": "Delete tag {tag}?",
   "deleteTagBody": "GitOwl deletes only the local tag. A copy of the tag on a remote stays there.",
   "deleteTagRemoteTitle": "Delete tag {tag} from {remote}?",

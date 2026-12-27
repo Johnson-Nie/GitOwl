@@ -189,6 +189,7 @@
   "createBranch": "创建分支",
   "deleteBranchTitle": "删除分支 {branch}？",
   "deleteBranchBody": "GitOwl 只删除提交已合并的分支。未合并的分支会被 Git 拒绝，GitOwl 不会强制删除。",
+  "deleteBranchWithWorktree": "同时移除关联的 worktree（{path}）",
   "deleteTagTitle": "删除标签 {tag}？",
   "deleteTagBody": "GitOwl 只删除本地标签。远程上的标签副本会保留。",
   "deleteTagRemoteTitle": "从 {remote} 删除标签 {tag}？",

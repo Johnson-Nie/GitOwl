@@ -53,10 +53,12 @@ type branchForm struct {
 // branchConfirm is the chrome Delete-style prompt for delete, merge,
 // rebase, and the commit-menu checkout, cherry-pick, revert, and reset.
 type branchConfirm struct {
-	kind         string // "delete", "dropStash", "merge", "rebase", "checkout", "cherry", "revert", "reset"
-	open         bool
-	name         string
-	ours, theirs string
+	kind           string // "delete", "dropStash", "merge", "rebase", "checkout", "cherry", "revert", "reset"
+	open           bool
+	name           string
+	ours, theirs   string
+	worktreePath   string
+	removeWorktree bool
 }
 
 func newBranchPanel() branchPanel { return branchPanel{switchAfter: true, closed: map[string]bool{}} }
@@ -161,6 +163,64 @@ func (u *UI) deleteBranch(name string) {
 	u.branchOp(name, func(r *workflow.Repository) (workflow.Snapshot, workflow.Branches, error) {
 		return r.DeleteBranch(context.Background(), name)
 	}, u.report)
+}
+
+func (u *UI) branchWorktree(name string) (workflow.Worktree, bool) {
+	for _, w := range u.trees.list {
+		if !w.Main && !w.Current && !w.Detached && !w.Locked && !w.Prunable && w.Branch == name {
+			return w, true
+		}
+	}
+	return workflow.Worktree{}, false
+}
+
+func (u *UI) deleteBranchWithWorktree(name, worktreePath string) {
+	repo, tr := u.repo, &u.trees
+	if repo == nil || u.writing() || tr.busy || u.switchBlocked() {
+		return
+	}
+	u.br.busy = name
+	tr.busy = true
+	u.br.seq++
+	bseq := u.br.seq
+	tr.seq++
+	tseq := tr.seq
+	u.background(func() func() {
+		list, err := repo.RemoveWorktree(context.Background(), worktreePath)
+		if err != nil {
+			return func() {
+				if repo != u.repo {
+					return
+				}
+				u.br.busy = ""
+				u.trees.busy = false
+				if tseq == u.trees.seq && list != nil {
+					u.trees.list = list
+				}
+				u.report(err)
+			}
+		}
+		snap, b, derr := repo.DeleteBranch(context.Background(), name)
+		return func() {
+			if repo != u.repo {
+				return
+			}
+			u.br.busy = ""
+			u.trees.busy = false
+			if tseq == u.trees.seq && list != nil {
+				u.trees.list = list
+			}
+			delete(u.sessions, worktreePath)
+			if snap.Root != "" {
+				if bseq == u.br.seq {
+					u.br.data, u.br.loaded = b, true
+				}
+				u.setSnapshot(snap)
+			}
+			u.scopeRefsChanged()
+			u.report(derr)
+		}
+	})
 }
 
 func noticeOf(err error) *notice {
