@@ -107,6 +107,8 @@ func (u *UI) historyFailure() (msg string, retry bool) {
 		switch e.Code {
 		case workflow.CodeInvalidHash:
 			return u.t("errorInvalidHash"), false
+		case workflow.CodeInvalidPath:
+			return u.t("errorInvalidPath"), false
 		case workflow.CodeScopeMissing:
 			return u.t("errorScopeMissing", "scope", e.Detail), false
 		}

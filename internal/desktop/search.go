@@ -212,6 +212,8 @@ func (u *UI) historyFieldText(f workflow.HistoryField) string {
 		return u.t("fieldAuthor")
 	case workflow.FieldHash:
 		return u.t("fieldHash")
+	case workflow.FieldPath:
+		return u.t("fieldPath")
 	}
 	return u.t("fieldMessage")
 }
@@ -223,6 +225,8 @@ func (u *UI) historyFieldPlaceholder(f workflow.HistoryField) string {
 		return u.t("searchAuthor")
 	case workflow.FieldHash:
 		return u.t("searchHash")
+	case workflow.FieldPath:
+		return u.t("searchPath")
 	}
 	return u.t("searchMessage")
 }

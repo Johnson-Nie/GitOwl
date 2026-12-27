@@ -44,9 +44,9 @@ func (u *UI) chromeBarFrame(c *ui.Context, tk kitTokens, lead func()) {
 }
 
 // chromeHistorySearch is the History search: a criterion (commit message,
-// commit hash or author) chosen in its menu, and the text it matches. Each
-// criterion looks at one thing only, so a word in a message never matches
-// an author.
+// commit hash, author or file path) chosen in its menu, and the text it
+// matches. Each criterion looks at one thing only, so a word in a message
+// never matches an author.
 func (u *UI) chromeHistorySearch(c *ui.Context, tk kitTokens) {
 	h := &u.hist
 	ui.Row(c).Grow(1).MinWidth(0).MaxWidth(420).Height(kitToolbarH).Radius(11).Gap(0).

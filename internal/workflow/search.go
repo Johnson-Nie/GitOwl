@@ -30,13 +30,13 @@ const (
 	// FieldHash matches commit hashes by prefix.
 	FieldHash
 	// FieldPath matches commits that changed a file, or anything in a
-	// folder. The History search does not offer it.
+	// folder.
 	FieldPath
 )
 
 // HistoryFields lists the criteria the History search offers, in the order
-// the search shows them: commit message, commit hash, author.
-var HistoryFields = []HistoryField{FieldMessage, FieldHash, FieldAuthor}
+// the search shows them: commit message, commit hash, author, path.
+var HistoryFields = []HistoryField{FieldMessage, FieldHash, FieldAuthor, FieldPath}
 
 // HistoryScope is a line of history to look in: HEAD, a local branch or a
 // remote-tracking branch as last fetched.
