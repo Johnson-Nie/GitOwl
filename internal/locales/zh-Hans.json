@@ -833,5 +833,6 @@
   "submoduleConflict": "冲突",
   "submoduleOpen": "打开仓库",
   "submoduleUpdateAll": "更新子模块",
-  "submoduleUpdatedToast": "子模块已更新"
+  "submoduleUpdatedToast": "子模块已更新",
+  "conflictResolvedReady": "所有冲突已解决。"
 }

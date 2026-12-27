@@ -256,4 +256,5 @@ func (u *UI) refreshAfterRevert() {
 	u.historyChanged()
 	u.loadBranches()
 	u.loadRemotes()
+	u.loadConflictState()
 }

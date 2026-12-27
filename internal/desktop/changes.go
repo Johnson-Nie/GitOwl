@@ -744,22 +744,12 @@ func (u *UI) conflictPane(c *ui.Context, tk kitTokens, p *diffPane) {
 						u.markResolved(rel)
 					}
 				}
-				if u.rev.status.AllResolved() {
-					if kitSecondaryButton(c, u.t("revertContinue"), tk, u.reverting() || u.writing()).Clicked() {
-						u.continueRevert()
-					}
-				}
 				if kitSecondaryButton(c, u.t("revertAbort"), tk, u.reverting() || u.writing()).Clicked() {
 					u.abortRevert()
 				}
 			default:
 				if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, u.writing()).Clicked() {
 					u.resolveConflictFile(rel)
-				}
-				if inConflict && u.conflict.status.AllResolved() {
-					if kitSecondaryButton(c, u.t("revertContinue"), tk, u.writing()).Clicked() {
-						u.continueConflict()
-					}
 				}
 				if inConflict {
 					if kitSecondaryButton(c, u.t("revertAbort"), tk, u.writing()).Clicked() {

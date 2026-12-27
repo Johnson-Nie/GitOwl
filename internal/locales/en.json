@@ -841,5 +841,6 @@
   "submoduleConflict": "conflict",
   "submoduleOpen": "Open repository",
   "submoduleUpdateAll": "Update submodules",
-  "submoduleUpdatedToast": "Submodules updated"
+  "submoduleUpdatedToast": "Submodules updated",
+  "conflictResolvedReady": "All conflicts are resolved."
 }

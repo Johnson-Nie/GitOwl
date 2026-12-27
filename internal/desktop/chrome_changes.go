@@ -52,6 +52,7 @@ func (u *UI) chromeChanges(c *ui.Context) {
 		u.chromeFilterBar(c, tk)
 		ui.Box(c).Height(10).Shrink(0)
 		u.chromeSkipped(c, tk)
+		u.conflictResolvedBanner(c, tk)
 		ui.Column(c).Grow(1).FillWidth().MinWidth(0).MinHeight(0).Children(func() {
 			if u.showClean() {
 				u.chromeCleanState(c, tk)
@@ -141,6 +142,35 @@ func (u *UI) chromeSkipped(c *ui.Context, tk kitTokens) {
 		})
 		if d.Clicked() {
 			u.wt.skipped = nil
+		}
+	})
+}
+
+// conflictResolvedBanner surfaces Continue and Abort once every conflict in an
+// active revert, merge, rebase or cherry-pick has been resolved and moved out
+// of the conflicted diff pane.
+func (u *UI) conflictResolvedBanner(c *ui.Context, tk kitTokens) {
+	revertReady := u.rev.status.AllResolved()
+	conflictReady := !u.revertInProgress() && u.conflict.status.AllResolved()
+	if !revertReady && !conflictReady {
+		return
+	}
+	busy := u.writing() || (revertReady && u.reverting())
+	ui.Row(c).FillWidth().Padding(0, 12, 8).Gap(8).AlignItems(ui.Center).Shrink(0).Children(func() {
+		ui.Text(c, u.t("conflictResolvedReady")).FontSize(12).TextColor(tk.accent).Wrap().Grow(1).MinWidth(0)
+		if kitPrimaryButton(c, u.t("revertContinue"), tk, busy).Clicked() {
+			if revertReady {
+				u.continueRevert()
+			} else {
+				u.continueConflict()
+			}
+		}
+		if kitSecondaryButton(c, u.t("revertAbort"), tk, busy).Clicked() {
+			if revertReady {
+				u.abortRevert()
+			} else {
+				u.abortConflict()
+			}
 		}
 	})
 }

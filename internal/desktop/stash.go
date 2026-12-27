@@ -227,6 +227,7 @@ func (u *UI) applyStash(pop bool) {
 				u.setSnapshot(snap)
 			}
 			u.loadNavLists()
+			u.loadConflictState()
 			if err != nil {
 				u.report(err)
 				return

@@ -119,6 +119,7 @@ func (u *UI) branchOp(name string, op func(*workflow.Repository) (workflow.Snaps
 			u.scopeRefsChanged()
 			if snap.Root != "" {
 				u.loadWorktrees()
+				u.loadConflictState()
 			}
 			done(err)
 		}

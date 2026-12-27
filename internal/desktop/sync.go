@@ -372,6 +372,7 @@ func (u *UI) pull() {
 		res = rr
 		return snap, err
 	}, func(err error) {
+		u.loadConflictState()
 		switch {
 		case err == nil && res.Commits == 0:
 			u.notice = nil
