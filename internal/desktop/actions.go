@@ -11,7 +11,7 @@ import (
 // One runs at a time, and every entry point to another one, whether a
 // button, a menu item or a shortcut, is unavailable meanwhile.
 func (u *UI) writing() bool {
-	return u.wt.busy != nil || u.wt.bulk != "" || u.cm.committing || u.br.busy != "" || u.trees.busy || u.sync.op != "" || u.discard.busy || u.stv.busy
+	return u.wt.busy != nil || u.wt.bulk != "" || u.cm.committing || u.br.busy != "" || u.trees.busy || u.sync.op != "" || u.discard.busy || u.stv.busy || u.chrome.navSubmodulesBusy
 }
 
 // switchBlocked reports work that opening another repository or worktree,

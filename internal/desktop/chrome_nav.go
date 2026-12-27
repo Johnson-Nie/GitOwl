@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"gitowl/internal/desktop/designicons"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -19,10 +20,12 @@ func (u *UI) resetChromeNav() {
 	u.chrome.navTags = nil
 	u.chrome.navTagRefs = nil
 	u.chrome.navStashes = nil
+	u.chrome.navSubmodules = nil
+	u.chrome.navSubmodulesBusy = false
 	u.chrome.navSeq++
 }
 
-// loadNavLists reads tags and stashes for the chrome navigation tree.
+// loadNavLists reads tags, stashes and submodules for the chrome navigation tree.
 func (u *UI) loadNavLists() {
 	repo := u.repo
 	if repo == nil {
@@ -33,6 +36,7 @@ func (u *UI) loadNavLists() {
 	u.background(func() func() {
 		tags, tagErr := repo.Tags(context.Background())
 		stashes, stashErr := repo.Stashes(context.Background())
+		submodules, smErr := repo.Submodules(context.Background())
 		return func() {
 			if repo != u.repo || seq != u.chrome.navSeq {
 				return
@@ -50,6 +54,9 @@ func (u *UI) loadNavLists() {
 				names[i] = tag.Name
 			}
 			u.chrome.navTags, u.chrome.navTagRefs, u.chrome.navStashes = names, tags, stashes
+			if smErr == nil {
+				u.chrome.navSubmodules = submodules
+			}
 		}
 	})
 }
@@ -100,10 +107,11 @@ func (u *UI) chromeNavTree(c *ui.Context, tk kitTokens) {
 		// Worktrees, Remotes, Tags and Stashes open collapsed; the branch
 		// folders follow the checked-out branch (chromeNavFolderOpen).
 		u.chrome.navClosed = map[string]bool{
-			"group:worktrees": true,
-			"group:remotes":   true,
-			"group:tags":      true,
-			"group:stashes":   true,
+			"group:worktrees":  true,
+			"group:remotes":    true,
+			"group:tags":       true,
+			"group:stashes":    true,
+			"group:submodules": true,
 		}
 	}
 	nav := &navTree{}
@@ -113,6 +121,7 @@ func (u *UI) chromeNavTree(c *ui.Context, tk kitTokens) {
 	u.chromeNavRemotes(nav, q)
 	u.chromeNavTags(nav, q)
 	u.chromeNavStashes(nav, q)
+	u.chromeNavSubmodules(nav, q)
 	items := nav.items
 	u.chrome.navItems = items
 	u.chrome.navIdx = -1
@@ -390,6 +399,109 @@ func (u *UI) chromeNavStashes(nav *navTree, q string) {
 			},
 		})
 	}
+}
+
+func (u *UI) chromeNavSubmodules(nav *navTree, q string) {
+	var shown []workflow.Submodule
+	for _, sm := range u.chrome.navSubmodules {
+		if matchFilter(sm.Path, q) {
+			shown = append(shown, sm)
+		}
+	}
+	if len(shown) == 0 {
+		return
+	}
+	parent, open := u.navSection(nav, "group:submodules", designicons.Folder(), u.t("chromeSubmodules"), strconv.Itoa(len(u.chrome.navSubmodules)))
+	if !open {
+		return
+	}
+	for _, sm := range shown {
+		sm := sm
+		var activate func()
+		if !sm.Uninitialized && u.snap.Root != "" {
+			abs := filepath.Join(u.snap.Root, sm.Path)
+			activate = func() {
+				if !u.switchBlocked() {
+					u.OpenPath(abs)
+				}
+			}
+		}
+		state := u.submoduleState(sm)
+		tip := sm.Path
+		if sm.Commit != "" {
+			tip += "\n" + shortHash(sm.Commit)
+		}
+		if sm.Describe != "" {
+			tip += " (" + sm.Describe + ")"
+		}
+		nav.add(navEntry{
+			key: "submodule:" + sm.Path, label: sm.Path, parent: parent, depth: 1,
+			activate: activate,
+			tip:      tip,
+			menu:     func(m *ui.Menu) { u.chromeSubmoduleItems(m, sm) },
+			draw: func(c *ui.Context, tk kitTokens) {
+				ui.Icon(c, designicons.Folder()).Size(14, 14).TextColor(tk.muted).Shrink(0)
+				ui.Text(c, sm.Path).FontSize(13).TextColor(tk.text).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+				if state != "" {
+					color := tk.muted
+					if sm.Conflict {
+						color = tk.del
+					}
+					ui.Text(c, state).FontSize(12).TextColor(color).SingleLine().Shrink(0)
+				}
+			},
+		})
+	}
+}
+
+func (u *UI) submoduleState(sm workflow.Submodule) string {
+	switch {
+	case sm.Conflict:
+		return u.t("submoduleConflict")
+	case sm.Uninitialized:
+		return u.t("submoduleUninitialized")
+	case sm.Modified:
+		return u.t("submoduleModified")
+	default:
+		return ""
+	}
+}
+
+func (u *UI) chromeSubmoduleItems(m *ui.Menu, sm workflow.Submodule) {
+	m.Item(sm.Path).Disabled(true)
+	m.Separator()
+	if !sm.Uninitialized && u.snap.Root != "" {
+		abs := filepath.Join(u.snap.Root, sm.Path)
+		if m.Item(u.t("submoduleOpen")).Disabled(u.switchBlocked()).Chosen() {
+			u.OpenPath(abs)
+		}
+	}
+	if m.Item(u.t("submoduleUpdateAll")).Disabled(u.writing()).Chosen() {
+		u.updateSubmodules()
+	}
+}
+
+func (u *UI) updateSubmodules() {
+	repo := u.repo
+	if repo == nil || u.writing() {
+		return
+	}
+	u.chrome.navSubmodulesBusy = true
+	u.background(func() func() {
+		err := repo.UpdateSubmodules(context.Background())
+		return func() {
+			if repo != u.repo {
+				return
+			}
+			u.chrome.navSubmodulesBusy = false
+			u.loadNavLists()
+			if err != nil {
+				u.report(err)
+				return
+			}
+			u.toast("success", u.t("submoduleUpdatedToast"))
+		}
+	})
 }
 
 // chromeNavFolderOpen reports whether a branch-tree folder is open. A toggle

@@ -42,11 +42,9 @@ func TestRevertConflictShowsBarAndAbort(t *testing.T) {
 	h.u.middleTab = 0
 	h.tt.Frame()
 	h.want("Conflicted", "f.txt")
+	h.want("Edit in GitOwl", "Mark resolved", "Abort")
 	if _, ok := h.tt.Find("Continue"); ok {
-		t.Fatalf("drew a Continue/Abort bar in %q", h.tt.Texts())
-	}
-	if _, ok := h.tt.Find("Abort"); ok {
-		t.Fatalf("drew a Continue/Abort bar in %q", h.tt.Texts())
+		t.Fatalf("drew a Continue button while conflicts remain in %q", h.tt.Texts())
 	}
 	snapshot(t, h.tt, "revert-conflict-light")
 	h.tt.SetDark(true)

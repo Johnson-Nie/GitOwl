@@ -52,7 +52,7 @@
   "submoduleTitle": "嵌套仓库",
   "submoduleBody": "这是子模块或嵌套在当前仓库中的另一个仓库，请单独打开它来审阅修改。",
   "conflictTitle": "未解决的冲突",
-  "conflictBody": "此文件存在合并冲突。GitOwl 目前不提供冲突解决，请使用 Git 或编辑器处理。",
+  "conflictBody": "此文件存在合并冲突。请编辑移除冲突标记，然后标记为已解决。",
   "noTextTitle": "没有文本变化",
   "noTextBody": "仅文件权限发生变化，或文件为空。",
   "kindM": "已修改",
@@ -826,5 +826,12 @@
   "updateUpToDate": "已是最新版本。",
   "updateCheckFailed": "检查更新失败：{error}",
   "tagMessage": "附注消息（可选）",
-  "tagMessagePlaceholder": "留空则创建轻量标签"
+  "tagMessagePlaceholder": "留空则创建轻量标签",
+  "chromeSubmodules": "子模块",
+  "submoduleUninitialized": "未初始化",
+  "submoduleModified": "已修改",
+  "submoduleConflict": "冲突",
+  "submoduleOpen": "打开仓库",
+  "submoduleUpdateAll": "更新子模块",
+  "submoduleUpdatedToast": "子模块已更新"
 }

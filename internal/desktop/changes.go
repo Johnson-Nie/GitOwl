@@ -701,12 +701,53 @@ func (u *UI) diffBody(c *ui.Context, p *diffPane) {
 	case p.info.Submodule:
 		kitPlaceholder(c, u.t("submoduleTitle"), u.t("submoduleBody"))
 	case p.info.Conflicted:
-		kitPlaceholder(c, u.t("conflictTitle"), u.t("conflictBody"))
+		u.conflictPane(c, tk, p)
 	case p.info.NoTextChange:
 		kitPlaceholder(c, u.t("noTextTitle"), u.t("noTextBody"))
 	default:
 		kitPlaceholder(c, "", u.t("noDiff"))
 	}
+}
+
+// conflictPane renders the empty-diff notice for an unmerged file along with
+// quick actions to edit it or, during an active revert, mark it resolved or abort.
+func (u *UI) conflictPane(c *ui.Context, tk kitTokens, p *diffPane) {
+	rel := p.key.path
+	missing := false
+	if i, ok := u.wt.row(p.key); ok {
+		missing = missingInWorktree(u.wt.rows[i].change)
+	}
+	inRevert := u.revertInProgress()
+	revertFile := false
+	if inRevert {
+		for _, cf := range u.rev.status.Conflicted {
+			if cf == rel {
+				revertFile = true
+				break
+			}
+		}
+	}
+	ui.Column(c).Fill().Center().Padding(24).Gap(12).Children(func() {
+		ui.Text(c, u.t("conflictTitle")).Bold().TextColor(tk.text)
+		ui.Text(c, u.t("conflictBody")).Wrap().TextColor(tk.muted)
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
+			if !missing {
+				if kitPrimaryButton(c, u.t("editInGitOwl"), tk, false).Clicked() {
+					u.openEditorFile(rel)
+				}
+			}
+			if revertFile {
+				if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, u.reverting() || u.writing()).Clicked() {
+					u.markResolved(rel)
+				}
+			}
+			if inRevert {
+				if kitSecondaryButton(c, u.t("revertAbort"), tk, u.reverting() || u.writing()).Clicked() {
+					u.abortRevert()
+				}
+			}
+		})
+	})
 }
 
 // changeItems are the actions on a working tree change, in its context

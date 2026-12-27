@@ -64,11 +64,13 @@ type chromeState struct {
 	navItems   []navEntry
 	navIdx     int
 	navList    ui.ListState
-	navClosed  map[string]bool
-	navTags    []string
-	navTagRefs []workflow.Tag // tag names with the commits they point to
-	navStashes []workflow.Stash
-	navSeq     uint64
+	navClosed         map[string]bool
+	navTags           []string
+	navTagRefs        []workflow.Tag // tag names with the commits they point to
+	navStashes        []workflow.Stash
+	navSubmodules     []workflow.Submodule
+	navSubmodulesBusy bool
+	navSeq            uint64
 	pal        paletteState
 	// composerHidden collapses the commit panel to a bar at the bottom of
 	// Current changes. The message and draft are kept.

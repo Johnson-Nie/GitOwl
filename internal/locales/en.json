@@ -52,7 +52,7 @@
   "submoduleTitle": "Nested repository",
   "submoduleBody": "This is a submodule or another repository inside this one. Open it on its own to review its changes.",
   "conflictTitle": "Unresolved conflict",
-  "conflictBody": "This file has merge conflicts. Resolving conflicts is not part of GitOwl yet; resolve them with Git or your editor.",
+  "conflictBody": "This file has merge conflicts. Edit it to remove the conflict markers, then mark it resolved.",
   "noTextTitle": "No text changes",
   "noTextBody": "Only the file's mode changed, or the file is empty.",
   "kindM": "Modified",
@@ -834,5 +834,12 @@
   "updateUpToDate": "You're up to date.",
   "updateCheckFailed": "Update check failed: {error}",
   "tagMessage": "Message (optional)",
-  "tagMessagePlaceholder": "Leave empty for a lightweight tag"
+  "tagMessagePlaceholder": "Leave empty for a lightweight tag",
+  "chromeSubmodules": "Submodules",
+  "submoduleUninitialized": "uninitialized",
+  "submoduleModified": "modified",
+  "submoduleConflict": "conflict",
+  "submoduleOpen": "Open repository",
+  "submoduleUpdateAll": "Update submodules",
+  "submoduleUpdatedToast": "Submodules updated"
 }
