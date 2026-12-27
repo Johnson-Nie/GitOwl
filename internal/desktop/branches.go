@@ -367,4 +367,15 @@ func (u *UI) chromeRemoteBranchItems(m *ui.Menu, ref string) {
 	if m.Item(u.t("branchMenuCopyName")).Chosen() {
 		u.copyPending = ref
 	}
+	m.Separator()
+	if m.Item(u.t("remoteBranchDelete")).Disabled(busy || head).Chosen() {
+		remote := remoteOf(ref, u.sync.info.Remotes)
+		branch := strings.TrimPrefix(ref, remote+"/")
+		if remote != "" && branch != "" && branch != ref {
+			u.sync.pop.delBranchOpen = true
+			u.sync.pop.delBranchRemote = remote
+			u.sync.pop.delBranchName = branch
+			u.sync.pop.formErr = nil
+		}
+	}
 }

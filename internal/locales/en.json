@@ -857,5 +857,19 @@
   "deleteUntrackedTitle": "Delete {name}?",
   "deleteUntrackedBody": "This untracked file is permanently deleted from the working tree.",
   "deleteUntrackedConfirm": "Delete File",
-  "deletedUntrackedToast": "Deleted {path}"
+  "deletedUntrackedToast": "Deleted {path}",
+  "remoteMenuEditURL": "Edit URL…",
+  "remoteMenuRemove": "Remove Remote…",
+  "editRemoteTitle": "Edit URL for {remote}",
+  "editRemoteSave": "Save URL",
+  "remoteURLUpdatedToast": "Updated URL for {remote}",
+  "removeRemoteTitle": "Remove {remote}?",
+  "removeRemoteBody": "This removes the remote configuration and its remote-tracking branches locally. The remote repository itself is not touched.",
+  "removeRemoteConfirm": "Remove Remote",
+  "remoteRemovedToast": "Removed remote {remote}",
+  "remoteBranchDelete": "Delete Remote Branch…",
+  "deleteRemoteBranchTitle": "Delete {branch}?",
+  "deleteRemoteBranchBody": "This deletes branch {branch} from remote {remote}.",
+  "deleteRemoteBranchConfirm": "Delete Remote Branch",
+  "remoteBranchDeletedToast": "Deleted {branch}"
 }

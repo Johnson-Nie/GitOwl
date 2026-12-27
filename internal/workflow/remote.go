@@ -279,6 +279,60 @@ func (r *Repository) AddRemote(ctx context.Context, name, url string) (RemoteInf
 	return r.Remotes(ctx)
 }
 
+// SetRemoteURL updates the fetch/push URL of an existing remote.
+func (r *Repository) SetRemoteURL(ctx context.Context, name, url string) (RemoteInfo, error) {
+	defer r.lockRepository()()
+	if !r.Current() {
+		return RemoteInfo{}, &Error{Code: CodeRepositoryClosed}
+	}
+	if _, err := r.checkRemote(ctx, name); err != nil {
+		return RemoteInfo{}, err
+	}
+	if strings.TrimSpace(url) == "" {
+		return RemoteInfo{}, &Error{Code: CodeInvalidRemoteURL, Detail: url}
+	}
+	if _, err := r.run(ctx, "remote", "set-url", "--", name, url); err != nil {
+		return RemoteInfo{}, err
+	}
+	return r.Remotes(ctx)
+}
+
+// RemoveRemote removes a configured remote and its remote-tracking branches.
+func (r *Repository) RemoveRemote(ctx context.Context, name string) (RemoteInfo, error) {
+	defer r.lockRepository()()
+	if !r.Current() {
+		return RemoteInfo{}, &Error{Code: CodeRepositoryClosed}
+	}
+	if _, err := r.checkRemote(ctx, name); err != nil {
+		return RemoteInfo{}, err
+	}
+	if _, err := r.run(ctx, "remote", "remove", "--", name); err != nil {
+		return RemoteInfo{}, err
+	}
+	return r.Remotes(ctx)
+}
+
+// DeleteRemoteBranch deletes branch on remote via git push --delete.
+func (r *Repository) DeleteRemoteBranch(ctx context.Context, remote, branch string) (Snapshot, error) {
+	defer r.lockRepository()()
+	if !r.Current() {
+		return Snapshot{}, &Error{Code: CodeRepositoryClosed}
+	}
+	if _, err := r.checkRemote(ctx, remote); err != nil {
+		return Snapshot{}, err
+	}
+	branch = strings.TrimSpace(branch)
+	if branch == "" || strings.HasPrefix(branch, "-") {
+		return Snapshot{}, &Error{Code: CodeInvalidBranchName, Detail: branch}
+	}
+	_, err := r.network(ctx, "push", "--delete", "--", remote, branch)
+	snap, rerr := r.afterNetwork()
+	if err == nil {
+		err = rerr
+	}
+	return snap, err
+}
+
 // Fetch updates the remote-tracking branches of remote. It changes no
 // files, no index and no local branch. The state read afterwards is
 // returned even when the fetch failed, as it may have updated some refs.

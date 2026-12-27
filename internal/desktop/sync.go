@@ -73,6 +73,14 @@ type syncPopover struct {
 	branchFilter    string
 	addOpen         bool
 	addName, addURL string
+	editOpen        bool
+	editName        string
+	editURL         string
+	removeOpen      bool
+	removeName      string
+	delBranchOpen   bool
+	delBranchRemote string
+	delBranchName   string
 	formErr         *notice
 }
 

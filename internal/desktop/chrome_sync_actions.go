@@ -14,6 +14,9 @@ import (
 func (u *UI) chromeSyncDialogs(c *ui.Context) {
 	u.chromeNameDialog(c)
 	u.chromeAddRemoteDialog(c)
+	u.chromeEditRemoteDialog(c)
+	u.chromeRemoveRemoteDialog(c)
+	u.chromeDeleteRemoteBranchDialog(c)
 }
 
 func (u *UI) chromeNameDialog(c *ui.Context) {
@@ -118,6 +121,134 @@ func (u *UI) confirmAddRemote() {
 	u.sync.info, u.sync.loaded = info, true
 	s.remote, s.branch, s.newBranch = name, "", false
 	s.addOpen, s.addName, s.addURL, s.formErr = false, "", "", nil
+}
+
+func (u *UI) openEditRemote(name string) {
+	s := &u.sync.pop
+	s.editOpen, s.editName, s.editURL, s.formErr = true, name, "", nil
+	for _, rm := range u.sync.info.Remotes {
+		if rm.Name == name {
+			s.editURL = rm.URL
+			break
+		}
+	}
+}
+
+func (u *UI) chromeEditRemoteDialog(c *ui.Context) {
+	s := &u.sync.pop
+	if !s.editOpen {
+		return
+	}
+	u.chromeFormDialog(c, u.t("editRemoteTitle", "remote", s.editName), func(tk kitTokens) {
+		ui.Text(c, u.t("editRemoteTitle", "remote", s.editName)).FontWeight(600).FontSize(15).TextColor(tk.text)
+		ui.Text(c, u.t("remoteURL")).FontSize(12).TextColor(tk.muted)
+		url := ui.TextInput(c, &s.editURL).Height(kitFieldH).FillWidth().Label(u.t("remoteURL")).AutoFocus()
+		if s.formErr != nil {
+			ui.Text(c, u.t("error"+string(s.formErr.code))).Wrap().TextColor(tk.del)
+			if s.formErr.detail != "" {
+				ui.Text(c, git.Redact(s.formErr.detail)).Wrap().FontSize(12).TextColor(tk.muted)
+			}
+		}
+		u.chromeFormButtons(c, tk, u.t("editRemoteSave"), func() {
+			s.editOpen, s.editName, s.editURL, s.formErr = false, "", "", nil
+		}, u.confirmEditRemote, url.Submitted())
+	}, func() {
+		s.editOpen, s.editName, s.editURL, s.formErr = false, "", "", nil
+	})
+}
+
+func (u *UI) confirmEditRemote() {
+	s := &u.sync.pop
+	repo := u.repo
+	if repo == nil {
+		return
+	}
+	info, err := repo.SetRemoteURL(context.Background(), s.editName, strings.TrimSpace(s.editURL))
+	if err != nil {
+		s.formErr = noticeOf(err)
+		return
+	}
+	u.sync.info, u.sync.loaded = info, true
+	u.toast("success", u.t("remoteURLUpdatedToast", "remote", s.editName))
+	s.editOpen, s.editName, s.editURL, s.formErr = false, "", "", nil
+}
+
+func (u *UI) chromeRemoveRemoteDialog(c *ui.Context) {
+	s := &u.sync.pop
+	if !s.removeOpen {
+		return
+	}
+	u.chromeFormDialog(c, u.t("removeRemoteTitle", "remote", s.removeName), func(tk kitTokens) {
+		ui.Text(c, u.t("removeRemoteTitle", "remote", s.removeName)).FontWeight(600).FontSize(15).TextColor(tk.text)
+		ui.Text(c, u.t("removeRemoteBody", "remote", s.removeName)).Wrap().FontSize(13).TextColor(tk.muted)
+		if s.formErr != nil {
+			ui.Text(c, u.t("error"+string(s.formErr.code))).Wrap().TextColor(tk.del)
+		}
+		u.chromeFormButtons(c, tk, u.t("removeRemoteConfirm"), func() {
+			s.removeOpen, s.removeName, s.formErr = false, "", nil
+		}, u.confirmRemoveRemote, false)
+	}, func() {
+		s.removeOpen, s.removeName, s.formErr = false, "", nil
+	})
+}
+
+func (u *UI) confirmRemoveRemote() {
+	s := &u.sync.pop
+	repo := u.repo
+	if repo == nil {
+		return
+	}
+	name := s.removeName
+	info, err := repo.RemoveRemote(context.Background(), name)
+	if err != nil {
+		s.formErr = noticeOf(err)
+		return
+	}
+	u.sync.info, u.sync.loaded = info, true
+	if s.remote == name {
+		s.remote, s.branch, s.newBranch = "", "", false
+	}
+	s.removeOpen, s.removeName, s.formErr = false, "", nil
+	u.loadBranches()
+	u.toast("success", u.t("remoteRemovedToast", "remote", name))
+}
+
+func (u *UI) chromeDeleteRemoteBranchDialog(c *ui.Context) {
+	s := &u.sync.pop
+	if !s.delBranchOpen {
+		return
+	}
+	ref := s.delBranchRemote + "/" + s.delBranchName
+	u.chromeFormDialog(c, u.t("deleteRemoteBranchTitle", "branch", ref), func(tk kitTokens) {
+		ui.Text(c, u.t("deleteRemoteBranchTitle", "branch", ref)).FontWeight(600).FontSize(15).TextColor(tk.text)
+		ui.Text(c, u.t("deleteRemoteBranchBody", "remote", s.delBranchRemote, "branch", s.delBranchName)).Wrap().FontSize(13).TextColor(tk.muted)
+		if s.formErr != nil {
+			ui.Text(c, u.t("error"+string(s.formErr.code))).Wrap().TextColor(tk.del)
+		}
+		u.chromeFormButtons(c, tk, u.t("deleteRemoteBranchConfirm"), func() {
+			s.delBranchOpen, s.delBranchRemote, s.delBranchName, s.formErr = false, "", "", nil
+		}, u.confirmDeleteRemoteBranch, false)
+	}, func() {
+		s.delBranchOpen, s.delBranchRemote, s.delBranchName, s.formErr = false, "", "", nil
+	})
+}
+
+func (u *UI) confirmDeleteRemoteBranch() {
+	s := &u.sync.pop
+	repo := u.repo
+	if repo == nil {
+		return
+	}
+	remote, branch := s.delBranchRemote, s.delBranchName
+	snap, err := repo.DeleteRemoteBranch(context.Background(), remote, branch)
+	if err != nil {
+		s.formErr = noticeOf(err)
+		return
+	}
+	u.setSnapshot(snap)
+	s.delBranchOpen, s.delBranchRemote, s.delBranchName, s.formErr = false, "", "", nil
+	u.loadBranches()
+	u.toast("success", u.t("remoteBranchDeletedToast", "branch", remote+"/"+branch))
 }
 
 func (u *UI) selectPopoverRemote(name string) {

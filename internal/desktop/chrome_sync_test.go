@@ -359,3 +359,24 @@ func TestChromePullUsesAutostashOnADirtyWorktree(t *testing.T) {
 		t.Fatalf("autostash dropped local edits: %q", got)
 	}
 }
+
+func TestChromeEditAndRemoveRemote(t *testing.T) {
+	h, _, mine, _ := chromeClones(t, 1280, 800)
+	h.open(mine)
+	h.u.openEditRemote("origin")
+	h.tt.Frame()
+	h.u.sync.pop.editURL = "https://example.invalid/new.git"
+	h.click("Save URL")
+	if got := strings.TrimSpace(h.Git(mine, "remote", "get-url", "origin")); got != "https://example.invalid/new.git" {
+		t.Fatalf("remote URL %q", got)
+	}
+
+	h.u.sync.pop.removeOpen = true
+	h.u.sync.pop.removeName = "origin"
+	h.tt.Frame()
+	h.want("Remove origin?", "Remove Remote")
+	h.click("Remove Remote")
+	if got := strings.TrimSpace(h.Git(mine, "remote")); got != "" {
+		t.Fatalf("remote still present: %q", got)
+	}
+}

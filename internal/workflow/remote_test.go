@@ -348,3 +348,42 @@ func TestAddRemoteRejectsDuplicateAndBadName(t *testing.T) {
 	_, err = repo.AddRemote(context.Background(), "ok", "")
 	wantCode(t, err, CodeInvalidRemoteURL)
 }
+
+func TestSetRemoteURLAndRemoveRemote(t *testing.T) {
+	e := newEnv(t)
+	dir := e.repo()
+	repo, _ := e.open(dir)
+	if _, err := repo.AddRemote(context.Background(), "origin", "https://example.invalid/a.git"); err != nil {
+		t.Fatal(err)
+	}
+	info, err := repo.SetRemoteURL(context.Background(), "origin", "https://example.invalid/b.git")
+	if err != nil || len(info.Remotes) != 1 || info.Remotes[0].URL != "https://example.invalid/b.git" {
+		t.Fatalf("set-url: %+v, %v", info, err)
+	}
+	if _, err := repo.SetRemoteURL(context.Background(), "origin", "  "); CodeOf(err) != CodeInvalidRemoteURL {
+		t.Fatalf("empty url err %v", err)
+	}
+	info, err = repo.RemoveRemote(context.Background(), "origin")
+	if err != nil || info.Has("origin") {
+		t.Fatalf("remove remote: %+v, %v", info, err)
+	}
+}
+
+func TestDeleteRemoteBranch(t *testing.T) {
+	e := newEnv(t)
+	rs := cloned(t, e)
+	e.git(rs.theirs, "switch", "-q", "-c", "feature")
+	write(t, filepath.Join(rs.theirs, "f.txt"), "f\n")
+	e.commit(rs.theirs, "Feature")
+	e.git(rs.theirs, "push", "-q", "-u", "origin", "feature")
+	repo, _ := e.open(rs.mine)
+	if _, err := repo.Fetch(context.Background(), "origin"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.DeleteRemoteBranch(context.Background(), "origin", "feature"); err != nil {
+		t.Fatalf("delete remote branch: %v", err)
+	}
+	if got := e.git(rs.bare, "branch", "--list", "feature"); strings.TrimSpace(got) != "" {
+		t.Fatalf("remote branch still exists: %q", got)
+	}
+}

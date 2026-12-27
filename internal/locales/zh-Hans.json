@@ -849,5 +849,19 @@
   "deleteUntrackedTitle": "删除 {name}？",
   "deleteUntrackedBody": "该未跟踪文件将从工作区中永久删除。",
   "deleteUntrackedConfirm": "删除文件",
-  "deletedUntrackedToast": "已删除 {path}"
+  "deletedUntrackedToast": "已删除 {path}",
+  "remoteMenuEditURL": "编辑 URL…",
+  "remoteMenuRemove": "移除远端…",
+  "editRemoteTitle": "编辑 {remote} 的 URL",
+  "editRemoteSave": "保存 URL",
+  "remoteURLUpdatedToast": "已更新 {remote} 的 URL",
+  "removeRemoteTitle": "移除 {remote}？",
+  "removeRemoteBody": "这将在本地移除该远端配置及其远程跟踪分支，不会影响远端仓库本身。",
+  "removeRemoteConfirm": "移除远端",
+  "remoteRemovedToast": "已移除远端 {remote}",
+  "remoteBranchDelete": "删除远端分支…",
+  "deleteRemoteBranchTitle": "删除 {branch}？",
+  "deleteRemoteBranchBody": "这将从远端 {remote} 删除分支 {branch}。",
+  "deleteRemoteBranchConfirm": "删除远端分支",
+  "remoteBranchDeletedToast": "已删除 {branch}"
 }

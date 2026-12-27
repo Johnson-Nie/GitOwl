@@ -200,8 +200,18 @@ func (u *UI) openPullPopover() {
 // group. Pull opens the Pull popover on that remote, so the run is still
 // confirmed there.
 func (u *UI) chromeRemoteItems(m *ui.Menu, remote string) {
-	if m.Item(u.t("remoteMenuPull", "remote", remote)).Disabled(u.writing() || u.repo == nil).Chosen() {
+	busy := u.writing() || u.repo == nil
+	if m.Item(u.t("remoteMenuPull", "remote", remote)).Disabled(busy).Chosen() {
 		u.openPullPopoverFor(remote)
+	}
+	m.Separator()
+	if m.Item(u.t("remoteMenuEditURL")).Disabled(busy).Chosen() {
+		u.openEditRemote(remote)
+	}
+	if m.Item(u.t("remoteMenuRemove")).Disabled(busy).Chosen() {
+		u.sync.pop.removeOpen = true
+		u.sync.pop.removeName = remote
+		u.sync.pop.formErr = nil
 	}
 }
 
