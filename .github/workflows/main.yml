@@ -9,43 +9,80 @@ on:
   push:
     tags:
       - 'v*'
+    branches:
+      - main
+    paths:
+      - 'go.mod'
+      - 'go.sum'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-macos:
+  warm-cache:
+    if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/')
     runs-on: macos-latest # Apple Silicon runner
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
 
-      # Stamp the tag version (v1.2.3 -> 1.2.3) into mygo.json so the
-      # .dmg is named "GitOwl 1.2.3 arm64.dmg" instead of 1.0.0.
+      - name: Warm Go module and tool cache
+        run: |
+          go mod download
+          go tool mygo version >/dev/null 2>&1 || true
+
+  build-macos:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-latest # Apple Silicon runner
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # Stamp the tag version (v1.2.3 -> 1.2.3) into mygo.json if it doesn't
+      # already match, so the .dmg is named "GitOwl 1.2.3 arm64.dmg".
       # Only affects the runner's checkout, not the committed file.
-      # Delete this step if you want the version to stay as mygo.json says.
-      - name: Set version from tag
+      - name: Ensure version matches tag
         run: |
           python3 - <<'EOF'
           import json, os
           tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
           with open("mygo.json") as f:
               data = json.load(f)
-          data["version"] = tag
-          with open("mygo.json", "w") as f:
-              json.dump(data, f, indent=2)
-              f.write("\n")
-          print("version =", tag)
+          if data.get("version") != tag:
+              data["version"] = tag
+              with open("mygo.json", "w") as f:
+                  json.dump(data, f, indent=2)
+                  f.write("\n")
+              print("updated version =", tag)
+          else:
+              print("version already =", tag)
           EOF
 
       # Existing build script: go tool mygo generate + mygo build,
       # output goes to dist/darwin-arm64/ (GitOwl.app + .dmg).
       # Ad-hoc signed, not notarized, same as a local build.
       - name: Build macOS app + dmg
+        env:
+          GITOWL_ARCH: arm64
         run: ./scripts/build-macos.sh
 
       # Creates the Release for this tag (if missing) and uploads the .dmg.
