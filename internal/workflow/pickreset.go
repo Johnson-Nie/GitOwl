@@ -5,8 +5,9 @@ import (
 )
 
 // CherryPick applies hash onto the current branch. A conflict returns the
-// snapshot with Current changes conflict markers and no error; there is no
-// Continue or Abort API.
+// snapshot with Current changes conflict markers and no error; callers can
+// resolve, continue or abort it with ResolveConflictFile, ResolveConflictSide,
+// ContinueConflict and AbortConflict.
 func (r *Repository) CherryPick(ctx context.Context, hash string) (Snapshot, error) {
 	defer r.lockWorktree()()
 	if !r.Current() {

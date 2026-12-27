@@ -85,7 +85,9 @@ _Avoid_: Cancel all, discard all
 **Discard unstaged changes**: Restoring a tracked file's working tree content to its staged version while preserving the staging area. It runs one file at a time, after confirmation.
 _Avoid_: Unstage, cancel all
 
-**Conflict**: A file with merge markers from a merge, rebase, cherry-pick or revert. Conflicts are shown on Current changes. A revert's conflicts can be continued or aborted in GitOwl; the others are resolved in an editor or in Terminal.
+**Delete untracked file**: Permanently removing one untracked file (or symbolic link) from the working tree after confirmation. Directories and submodules are refused.
+
+**Conflict**: A file with merge markers from a merge, rebase, cherry-pick or revert. Conflicts are shown on Current changes and can be edited in GitOwl, resolved with Use Ours / Use Theirs or Mark resolved, continued once all conflicts are resolved, or aborted in GitOwl.
 
 **Staged flash**: The brief highlight on a file after it is staged or unstaged, at its new row in the area it moved to, so the eye follows it across areas.
 

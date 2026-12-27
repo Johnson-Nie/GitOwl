@@ -45,6 +45,7 @@ type diffHunk struct {
 	fromLine, toLine int
 	section          string
 	lines            []diffLine
+	split            []splitRow
 }
 
 // designHunks parses a one-file patch into the cards the design draws. It
@@ -334,7 +335,16 @@ func (u *UI) diffCard(c *ui.Context, p *diffPane, i int, h diffHunk) {
 		})
 		lines := func() {
 			if u.diffSplitActive() {
-				for _, r := range splitRows(h.lines) {
+				var rows []splitRow
+				if i < len(p.cards) {
+					if p.cards[i].split == nil {
+						p.cards[i].split = splitRows(h.lines)
+					}
+					rows = p.cards[i].split
+				} else {
+					rows = splitRows(h.lines)
+				}
+				for _, r := range rows {
 					u.diffSplitRow(c, r)
 				}
 				return
