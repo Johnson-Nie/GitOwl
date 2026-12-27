@@ -832,5 +832,7 @@
   "updateAvailable": "Update available: v{version}",
   "updateOpenRelease": "Open Release",
   "updateUpToDate": "You're up to date.",
-  "updateCheckFailed": "Update check failed: {error}"
+  "updateCheckFailed": "Update check failed: {error}",
+  "tagMessage": "Message (optional)",
+  "tagMessagePlaceholder": "Leave empty for a lightweight tag"
 }

@@ -69,6 +69,14 @@ func (u *UI) chromeBranchFormDialog(c *ui.Context) {
 			f.err = nil
 		}
 		submit := box.Submitted()
+		if f.kind == "tag" || f.kind == "commitTag" {
+			ui.Text(c, u.t("tagMessage")).FontSize(12).TextColor(tk.muted)
+			msg := ui.TextInput(c, &f.message).Height(kitFieldH).FillWidth().Label(u.t("tagMessage")).Placeholder(u.t("tagMessagePlaceholder"))
+			if msg.Changed() {
+				f.err = nil
+			}
+			submit = submit || msg.Submitted()
+		}
 		if f.kind == "stashBranch" {
 			on := f.switchAfter
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -164,7 +172,7 @@ func (u *UI) submitBranchForm() {
 			return r.RenameBranch(context.Background(), from, name)
 		}, u.finishBranchForm)
 	case "tag", "commitTag":
-		u.createTagFromForm(name, from)
+		u.createTagFromForm(name, from, f.message)
 	case "stashBranch":
 		switchTo := f.switchAfter
 		u.branchOp(name, func(r *workflow.Repository) (workflow.Snapshot, workflow.Branches, error) {
@@ -214,14 +222,22 @@ func (u *UI) renameStashFromForm(ref, message string) {
 	})
 }
 
-func (u *UI) createTagFromForm(name, target string) {
+func (u *UI) createTagFromForm(name, target, message string) {
 	repo := u.repo
 	if repo == nil || u.writing() {
 		return
 	}
 	u.br.busy = name
 	u.background(func() func() {
-		snap, err := repo.CreateTag(context.Background(), name, target)
+		var (
+			snap workflow.Snapshot
+			err  error
+		)
+		if strings.TrimSpace(message) != "" {
+			snap, err = repo.CreateAnnotatedTag(context.Background(), name, target, message)
+		} else {
+			snap, err = repo.CreateTag(context.Background(), name, target)
+		}
 		return func() {
 			if repo != u.repo {
 				return

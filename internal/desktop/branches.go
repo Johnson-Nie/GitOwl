@@ -45,6 +45,7 @@ type branchForm struct {
 	kind        string // "createFrom", "commitBranch", "tag", "commitTag", "rename", "stashBranch", "stashRename"
 	open        bool
 	name, from  string
+	message     string
 	label       string
 	err         *notice
 	switchAfter bool

@@ -824,5 +824,7 @@
   "updateAvailable": "发现新版本：v{version}",
   "updateOpenRelease": "打开发布页",
   "updateUpToDate": "已是最新版本。",
-  "updateCheckFailed": "检查更新失败：{error}"
+  "updateCheckFailed": "检查更新失败：{error}",
+  "tagMessage": "附注消息（可选）",
+  "tagMessagePlaceholder": "留空则创建轻量标签"
 }
