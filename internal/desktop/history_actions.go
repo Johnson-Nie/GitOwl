@@ -1,15 +1,8 @@
 package desktop
 
-// The design's commit detail has two action groups (history.md §6): Copy
-// hash, a short 24-DIP button in the metadata row, and the action column
-// (Checkout, Create branch…, Revert…) below it. This ticket wires Copy hash
-// to the clipboard and leaves the three actions as disabled placeholders,
-// each with a "coming soon" tooltip; later tickets give them behaviour.
-
-// commitLabels returns the branch pills a commit row shows, from the branch
-// panel's real refs (history.md §5.2): the local branches whose tip is this
-// commit, then the remote-tracking branches, each tagged local or remote so
-// the row paints the accent or the grey capsule.
+// commitLabels returns the branch and tag pills a commit row shows, from the
+// branch panel's real refs: local branches whose tip is this commit,
+// remote-tracking branches, and tags.
 type commitLabel struct {
 	name   string
 	remote bool

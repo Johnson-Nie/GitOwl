@@ -20,7 +20,8 @@ const (
 
 // Merge merges theirs into ours. Both names are the sides the menu wrote.
 // A conflict returns the snapshot with Current changes conflict markers
-// and no error; there is no Continue or Abort API.
+// and no error; ConflictState, ResolveConflictFile, ResolveConflictSide,
+// ContinueConflict, and AbortConflict manage the resulting operation.
 func (r *Repository) Merge(ctx context.Context, ours, theirs string) (Snapshot, error) {
 	return r.integrate(ctx, ours, func(ctx context.Context) error {
 		if hash, err := r.verifyRef(ctx, theirs); err != nil {
@@ -35,8 +36,9 @@ func (r *Repository) Merge(ctx context.Context, ours, theirs string) (Snapshot, 
 }
 
 // Rebase replays branch onto onto. A conflict returns the snapshot with
-// Current changes conflict markers and no error; there is no Continue or
-// Abort API.
+// Current changes conflict markers and no error; ConflictState,
+// ResolveConflictFile, ResolveConflictSide, ContinueConflict, and
+// AbortConflict manage the resulting operation.
 func (r *Repository) Rebase(ctx context.Context, branch, onto string) (Snapshot, error) {
 	return r.integrate(ctx, branch, func(ctx context.Context) error {
 		if hash, err := r.verifyRef(ctx, onto); err != nil {

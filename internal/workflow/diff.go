@@ -23,7 +23,7 @@ type Diff struct {
 	TooLarge bool
 	// Submodule marks a nested repository, whose content is not shown.
 	Submodule bool
-	// Conflicted marks an unmerged path, whose resolution is out of scope.
+	// Conflicted marks an unmerged path, handled from Current changes.
 	Conflicted bool
 	// NoTextChange marks a change without lines, such as a mode change or
 	// an empty file added.
