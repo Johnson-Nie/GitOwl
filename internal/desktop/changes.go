@@ -739,20 +739,34 @@ func (u *UI) conflictPane(c *ui.Context, tk kitTokens, p *diffPane) {
 			}
 			switch {
 			case inRevert:
+				busy := u.reverting() || u.writing()
 				if revertFile {
-					if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, u.reverting() || u.writing()).Clicked() {
+					if kitSecondaryButton(c, u.t("conflictUseOurs"), tk, busy).Clicked() {
+						u.resolveConflictSide(rel, workflow.ConflictOurs)
+					}
+					if kitSecondaryButton(c, u.t("conflictUseTheirs"), tk, busy).Clicked() {
+						u.resolveConflictSide(rel, workflow.ConflictTheirs)
+					}
+					if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, busy).Clicked() {
 						u.markResolved(rel)
 					}
 				}
-				if kitSecondaryButton(c, u.t("revertAbort"), tk, u.reverting() || u.writing()).Clicked() {
+				if kitSecondaryButton(c, u.t("revertAbort"), tk, busy).Clicked() {
 					u.abortRevert()
 				}
 			default:
-				if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, u.writing()).Clicked() {
+				busy := u.writing()
+				if kitSecondaryButton(c, u.t("conflictUseOurs"), tk, busy).Clicked() {
+					u.resolveConflictSide(rel, workflow.ConflictOurs)
+				}
+				if kitSecondaryButton(c, u.t("conflictUseTheirs"), tk, busy).Clicked() {
+					u.resolveConflictSide(rel, workflow.ConflictTheirs)
+				}
+				if kitSecondaryButton(c, u.t("revertMarkResolved"), tk, busy).Clicked() {
 					u.resolveConflictFile(rel)
 				}
 				if inConflict {
-					if kitSecondaryButton(c, u.t("revertAbort"), tk, u.writing()).Clicked() {
+					if kitSecondaryButton(c, u.t("revertAbort"), tk, busy).Clicked() {
 						u.abortConflict()
 					}
 				}

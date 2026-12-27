@@ -850,5 +850,7 @@
   "errorConflictMarkers": "This file still contains conflict markers. Remove them before marking it resolved.",
   "errorOperationNoProgress": "No merge, rebase, cherry-pick, or revert is in progress.",
   "errorOperationConflicts": "Resolve the remaining conflicts before continuing.",
-  "newTag": "New Tag"
+  "newTag": "New Tag",
+  "conflictUseOurs": "Use Ours",
+  "conflictUseTheirs": "Use Theirs"
 }

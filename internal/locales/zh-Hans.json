@@ -842,5 +842,7 @@
   "errorConflictMarkers": "此文件仍包含冲突标记，请先移除标记再标记为已解决。",
   "errorOperationNoProgress": "当前没有正在进行的合并、变基、拣选或还原操作。",
   "errorOperationConflicts": "请先解决剩余冲突再继续。",
-  "newTag": "新建标签"
+  "newTag": "新建标签",
+  "conflictUseOurs": "采用我方",
+  "conflictUseTheirs": "采用对方"
 }

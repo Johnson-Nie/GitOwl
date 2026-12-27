@@ -62,6 +62,39 @@ func (u *UI) resolveConflictFile(path string) {
 	})
 }
 
+func (u *UI) resolveConflictSide(path string, side workflow.ConflictSide) {
+	repo := u.repo
+	if repo == nil || u.writing() || u.conflict.busy {
+		return
+	}
+	u.conflict.busy = true
+	u.conflict.seq++
+	seq := u.conflict.seq
+	u.background(func() func() {
+		snap, err := repo.ResolveConflictSide(context.Background(), path, side)
+		var st workflow.ConflictStatus
+		if err == nil {
+			st, _ = repo.ConflictState(context.Background())
+		}
+		return func() {
+			if repo != u.repo || seq != u.conflict.seq {
+				return
+			}
+			u.conflict.busy = false
+			if snap.Root != "" {
+				u.setSnapshot(snap)
+			}
+			if err != nil {
+				u.report(err)
+				u.loadConflictState()
+				return
+			}
+			u.conflict.status = st
+			u.refreshAfterRevert()
+		}
+	})
+}
+
 func (u *UI) abortConflict() {
 	repo := u.repo
 	if repo == nil || u.writing() || u.conflict.busy {

@@ -3,6 +3,15 @@ package workflow
 import (
 	"context"
 	"os"
+	"strings"
+)
+
+// ConflictSide chooses which side to accept when resolving an unmerged path.
+type ConflictSide string
+
+const (
+	ConflictOurs   ConflictSide = "ours"
+	ConflictTheirs ConflictSide = "theirs"
 )
 
 // ConflictKind names an interrupted Git operation in the current worktree.
@@ -132,6 +141,72 @@ func (r *Repository) ResolveConflictFile(ctx context.Context, path string) (Snap
 		return snap, err
 	} else if marked {
 		return snap, &Error{Code: CodeConflictMarkers, Detail: path}
+	}
+	if _, err := r.run(ctx, "--literal-pathspecs", "add", "--", path); err != nil {
+		after, _ := r.read(ctx)
+		return after, err
+	}
+	return r.read(ctx)
+}
+
+// ResolveConflictSide resolves an unmerged path by accepting Git's ours
+// (stage 2) or theirs (stage 3) version. When the chosen side deleted the file,
+// the path is removed and staged as a deletion.
+func (r *Repository) ResolveConflictSide(ctx context.Context, path string, side ConflictSide) (Snapshot, error) {
+	defer r.lockWorktree()()
+	if !r.Current() {
+		return Snapshot{}, &Error{Code: CodeRepositoryClosed}
+	}
+	if side != ConflictOurs && side != ConflictTheirs {
+		return Snapshot{}, &Error{Code: CodeStateChanged, Detail: string(side)}
+	}
+	snap, err := r.read(ctx)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	isConflicted := false
+	for _, ch := range snap.Unstaged {
+		if ch.Conflicted && ch.Path == path {
+			isConflicted = true
+			break
+		}
+	}
+	if !isConflicted {
+		return snap, &Error{Code: CodeStateChanged, Detail: path}
+	}
+	if _, err := r.insidePath(path); err != nil {
+		return snap, err
+	}
+	stage := "2"
+	if side == ConflictTheirs {
+		stage = "3"
+	}
+	out, err := r.run(ctx, "--literal-pathspecs", "ls-files", "-u", "-z", "--", path)
+	if err != nil {
+		return snap, err
+	}
+	hasStage := false
+	for entry := range strings.SplitSeq(string(out), "\x00") {
+		meta, _, ok := strings.Cut(entry, "\t")
+		if !ok {
+			continue
+		}
+		fields := strings.Fields(meta)
+		if len(fields) >= 3 && fields[2] == stage {
+			hasStage = true
+			break
+		}
+	}
+	if !hasStage {
+		if _, err := r.run(ctx, "--literal-pathspecs", "rm", "-q", "-f", "--", path); err != nil {
+			after, _ := r.read(ctx)
+			return after, err
+		}
+		return r.read(ctx)
+	}
+	if _, err := r.run(ctx, "--literal-pathspecs", "checkout", "--"+string(side), "--", path); err != nil {
+		after, _ := r.read(ctx)
+		return after, err
 	}
 	if _, err := r.run(ctx, "--literal-pathspecs", "add", "--", path); err != nil {
 		after, _ := r.read(ctx)
