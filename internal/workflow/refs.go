@@ -60,6 +60,16 @@ func (r *Repository) Tags(ctx context.Context) ([]Tag, error) {
 // CreateTag points a lightweight tag at target. It writes no annotation
 // and no message.
 func (r *Repository) CreateTag(ctx context.Context, name, target string) (Snapshot, error) {
+	return r.createTag(ctx, name, target, "")
+}
+
+// CreateAnnotatedTag creates an annotated tag pointing at target with message.
+// If message is empty or whitespace-only, it creates a lightweight tag instead.
+func (r *Repository) CreateAnnotatedTag(ctx context.Context, name, target, message string) (Snapshot, error) {
+	return r.createTag(ctx, name, target, strings.TrimSpace(message))
+}
+
+func (r *Repository) createTag(ctx context.Context, name, target, message string) (Snapshot, error) {
 	defer r.lockRepository()()
 	if !r.Current() {
 		return Snapshot{}, &Error{Code: CodeRepositoryClosed}
@@ -86,7 +96,12 @@ func (r *Repository) CreateTag(ctx context.Context, name, target string) (Snapsh
 	if hash == "" {
 		return snap, &Error{Code: CodeTagTargetMissing, Detail: target}
 	}
-	if _, err := r.run(ctx, "tag", "--", name, hash); err != nil {
+	args := []string{"tag"}
+	if message != "" {
+		args = append(args, "-a", "-m", message)
+	}
+	args = append(args, "--", name, hash)
+	if _, err := r.run(ctx, args...); err != nil {
 		after, _ := r.read(ctx)
 		return after, err
 	}

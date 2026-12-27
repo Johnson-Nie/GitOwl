@@ -95,3 +95,26 @@ func TestCreateTagIsLightweight(t *testing.T) {
 		t.Fatalf("branch target %s, want %s", got, head)
 	}
 }
+
+func TestCreateAnnotatedTag(t *testing.T) {
+	e := newEnv(t)
+	dir := e.repo()
+	write(t, filepath.Join(dir, "a.txt"), "a\n")
+	e.commit(dir, "Initial")
+	head := strings.TrimSpace(e.git(dir, "rev-parse", "HEAD"))
+	r, _ := e.open(dir)
+
+	snap, err := r.CreateAnnotatedTag(context.Background(), "v2.0", head, "Release 2.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snap.Head != head {
+		t.Fatalf("HEAD moved by tag: %+v", snap)
+	}
+	if kind := strings.TrimSpace(e.git(dir, "for-each-ref", "--format=%(objecttype)", "refs/tags/v2.0")); kind != "tag" {
+		t.Fatalf("tag is %q, want annotated tag (tag)", kind)
+	}
+	if msg := strings.TrimSpace(e.git(dir, "tag", "-l", "--format=%(contents)", "v2.0")); msg != "Release 2.0" {
+		t.Fatalf("tag message = %q, want %q", msg, "Release 2.0")
+	}
+}
