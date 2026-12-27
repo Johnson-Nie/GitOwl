@@ -285,7 +285,7 @@ func (u *UI) chromeNavWorktrees(nav *navTree, q string) {
 		return
 	}
 	parent, open := u.navSection(nav, "group:worktrees", designicons.Folder(), u.t("worktreesTitle"), strconv.Itoa(len(u.trees.list)))
-	if !open || (len(u.trees.list) < 2 && !u.snap.Detached) {
+	if !open {
 		return
 	}
 	for _, w := range shown {
