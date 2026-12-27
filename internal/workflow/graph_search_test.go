@@ -255,3 +255,59 @@ func TestSearchGraphEmptyQueryIsLinear(t *testing.T) {
 		}
 	}
 }
+
+func TestGraphAndSearchCachesReuseFirstWalk(t *testing.T) {
+	e := newEnv(t)
+	dir := e.repo()
+	for i := range 4 {
+		e.git(dir, "commit", "-q", "--allow-empty", "-m", "hit "+strconv.Itoa(i))
+	}
+	repo, _ := e.open(dir)
+	ctx := context.Background()
+
+	rg, err := repo.ResolveGraph(ctx, GraphScope{Name: "main"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p1, err := repo.Graph(ctx, rg, 0, 2, LaneState{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rg.sources.by) != 1 {
+		t.Fatalf("expected 1 cached source map after first page, got %d", len(rg.sources.by))
+	}
+	firstMap := rg.sources.by[strings.Join(rg.Refs, "\x00")]
+	p2, err := repo.Graph(ctx, rg, 2, 2, p1.Lanes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p2.Commits) != 2 || len(rg.sources.by) != 1 {
+		t.Fatalf("unexpected page 2: commits=%d cache=%d", len(p2.Commits), len(rg.sources.by))
+	}
+	if p2.Commits[0].Source != firstMap[p2.Commits[0].Hash] {
+		t.Fatalf("page 2 source mismatch: %q vs %q", p2.Commits[0].Source, firstMap[p2.Commits[0].Hash])
+	}
+
+	rq, err := repo.ResolveQuery(ctx, HistoryQuery{Field: FieldMessage, Text: "hit"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sg, err := repo.SearchGraph(ctx, rq, rg, 0, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rq.parents.loaded || len(rq.parents.by) == 0 {
+		t.Fatal("expected parents cache populated after SearchGraph")
+	}
+	cached := rq.parents.by
+	var loaded []CommitInfo
+	for _, c := range sg.Commits {
+		loaded = append(loaded, c.CommitInfo)
+	}
+	if _, err := repo.SearchGraphRows(ctx, rq, loaded); err != nil {
+		t.Fatal(err)
+	}
+	if len(rq.parents.by) != len(cached) {
+		t.Fatal("parents cache unexpectedly replaced")
+	}
+}

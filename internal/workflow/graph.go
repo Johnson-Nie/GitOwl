@@ -4,9 +4,29 @@ import (
 	"context"
 	"strconv"
 	"strings"
+	"sync"
 
 	"gitowl/internal/git"
 )
+
+// sourceCache memoizes commitSources results across pages of a ResolvedGraph
+// so paginating history does not repeatedly walk every commit in the repo.
+type sourceCache struct {
+	mu sync.Mutex
+	by map[string]map[string]string
+}
+
+func newSourceCache() *sourceCache {
+	return &sourceCache{by: map[string]map[string]string{}}
+}
+
+// parentsCache memoizes scopeParents results across pages of a ResolvedQuery
+// so SearchGraph and SearchGraphRows reuse one rev-list --parents scan.
+type parentsCache struct {
+	mu     sync.Mutex
+	loaded bool
+	by     map[string][]string
+}
 
 // unlimitedCommits is a commit count no history reaches. Oldest first reads
 // the whole list at once, because its first row is the last commit git lists.
@@ -105,22 +125,26 @@ type ResolvedGraph struct {
 	// computed once from the fixed tips so classification never moves.
 	unpushed map[string]bool
 	incoming map[string]bool
+	// sources caches git log --source results across pages.
+	sources *sourceCache
 }
 
 // ResolveGraph fixes the graph of one branch: the branch and, when it has
 // one, its upstream, both newest first. A missing branch is CodeScopeMissing.
 func (r *Repository) ResolveGraph(ctx context.Context, scope GraphScope) (ResolvedGraph, error) {
 	shown := []HistoryScope{scope.history()}
+	var branches *Branches
 	if !scope.Remote {
 		b, err := r.Branches(ctx)
 		if err != nil {
 			return ResolvedGraph{}, err
 		}
+		branches = &b
 		if br, ok := b.local(scope.Name); ok && br.Upstream != "" && !br.Gone {
 			shown = append(shown, HistoryScope{Ref: "refs/remotes/" + br.Upstream, Name: br.Upstream, Remote: true})
 		}
 	}
-	return r.ResolveGraphView(ctx, scope, shown, HistoryOrder{})
+	return r.resolveGraphView(ctx, scope, shown, HistoryOrder{}, branches)
 }
 
 // ResolveGraphView fixes a graph of the shown branches, HEAD when none is
@@ -129,7 +153,11 @@ func (r *Repository) ResolveGraph(ctx context.Context, scope GraphScope) (Resolv
 // is detached or has no tip. A shown branch that no longer exists is
 // CodeScopeMissing.
 func (r *Repository) ResolveGraphView(ctx context.Context, primary GraphScope, shown []HistoryScope, order HistoryOrder) (ResolvedGraph, error) {
-	rg := ResolvedGraph{Scope: primary, Order: order}
+	return r.resolveGraphView(ctx, primary, shown, order, nil)
+}
+
+func (r *Repository) resolveGraphView(ctx context.Context, primary GraphScope, shown []HistoryScope, order HistoryOrder, branches *Branches) (ResolvedGraph, error) {
+	rg := ResolvedGraph{Scope: primary, Order: order, sources: newSourceCache()}
 	tips, err := r.resolveScopes(ctx, shown)
 	if err != nil {
 		return rg, err
@@ -153,7 +181,7 @@ func (r *Repository) ResolveGraphView(ctx context.Context, primary GraphScope, s
 	if primary.Remote || tip == "" {
 		return rg, nil
 	}
-	if rg.Upstream, err = r.scopeUpstream(ctx, primary.Name); err != nil {
+	if rg.Upstream, err = r.scopeUpstream(ctx, primary.Name, branches); err != nil {
 		return rg, err
 	}
 	if rg.Upstream != "" {
@@ -181,11 +209,17 @@ func (r *Repository) verifyRef(ctx context.Context, ref string) (string, error) 
 }
 
 // scopeUpstream returns the commit the branch's upstream points at, or "" for
-// a branch without an upstream (or one gone locally).
-func (r *Repository) scopeUpstream(ctx context.Context, name string) (string, error) {
-	b, err := r.Branches(ctx)
-	if err != nil {
-		return "", err
+// a branch without an upstream (or one gone locally). When branches is
+// non-nil it is reused to avoid a redundant for-each-ref call.
+func (r *Repository) scopeUpstream(ctx context.Context, name string, branches *Branches) (string, error) {
+	var b Branches
+	if branches != nil {
+		b = *branches
+	} else {
+		var err error
+		if b, err = r.Branches(ctx); err != nil {
+			return "", err
+		}
 	}
 	br, ok := b.local(name)
 	if !ok {
@@ -267,7 +301,7 @@ func (r *Repository) Graph(ctx context.Context, rg ResolvedGraph, skip, limit in
 	if err != nil {
 		return GraphResult{}, err
 	}
-	sources, err := r.commitSources(ctx, rg.Refs)
+	sources, err := r.cachedCommitSources(ctx, rg.sources, rg.Refs)
 	if err != nil {
 		return GraphResult{}, err
 	}
@@ -285,6 +319,29 @@ func (r *Repository) Graph(ctx context.Context, rg ResolvedGraph, skip, limit in
 	page := LayOutLanes(gcs, start, false)
 	res.Rows, res.Lanes = page.Rows, page.End
 	return res, nil
+}
+
+// cachedCommitSources returns commitSources for refs, memoized in cache when
+// non-nil so graph and search pagination walk git log --source only once.
+func (r *Repository) cachedCommitSources(ctx context.Context, cache *sourceCache, refs []string) (map[string]string, error) {
+	if cache == nil || len(refs) == 0 {
+		return r.commitSources(ctx, refs)
+	}
+	key := strings.Join(refs, "\x00")
+	cache.mu.Lock()
+	if got, ok := cache.by[key]; ok {
+		cache.mu.Unlock()
+		return got, nil
+	}
+	cache.mu.Unlock()
+	sources, err := r.commitSources(ctx, refs)
+	if err != nil {
+		return nil, err
+	}
+	cache.mu.Lock()
+	cache.by[key] = sources
+	cache.mu.Unlock()
+	return sources, nil
 }
 
 // commitSources maps each commit reachable from refs to the first of them the

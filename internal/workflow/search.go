@@ -94,11 +94,13 @@ type ResolvedQuery struct {
 	Refs []string
 	// path is FieldPath's text as a path relative to the repository.
 	path string
+	// parents caches rev-list --parents across SearchGraph and SearchGraphRows pages.
+	parents *parentsCache
 }
 
 // ResolveQuery fixes q's scope to a commit and checks its text.
 func (r *Repository) ResolveQuery(ctx context.Context, q HistoryQuery) (ResolvedQuery, error) {
-	rq := ResolvedQuery{HistoryQuery: q}
+	rq := ResolvedQuery{HistoryQuery: q, parents: &parentsCache{}}
 	text := strings.TrimSpace(q.Text)
 	rq.Text = text
 	if text != "" {

@@ -56,7 +56,7 @@ func (r *Repository) SearchGraph(ctx context.Context, rq ResolvedQuery, rg Resol
 	if err != nil {
 		return SearchGraphResult{}, err
 	}
-	sources, err := r.commitSources(ctx, rq.Refs)
+	sources, err := r.cachedCommitSources(ctx, rg.sources, rq.Refs)
 	if err != nil {
 		return SearchGraphResult{}, err
 	}
@@ -94,7 +94,7 @@ func (r *Repository) layoutSearch(ctx context.Context, rq ResolvedQuery, commits
 	for _, c := range commits {
 		visible[c.Hash] = true
 	}
-	parents, err := r.scopeParents(ctx, rq.Starts)
+	parents, err := r.cachedScopeParents(ctx, rq.parents, rq.Starts)
 	if err != nil {
 		return nil, err
 	}
@@ -106,6 +106,29 @@ func (r *Repository) layoutSearch(ctx context.Context, rq ResolvedQuery, commits
 		return oldestFirst(gcs), nil
 	}
 	return LayOutLanes(gcs, LaneState{}, true).Rows, nil
+}
+
+// cachedScopeParents memoizes scopeParents in cache when non-nil so paging
+// search results does not re-read the entire commit DAG on every page.
+func (r *Repository) cachedScopeParents(ctx context.Context, cache *parentsCache, starts []string) (map[string][]string, error) {
+	if cache == nil || len(starts) == 0 {
+		return r.scopeParents(ctx, starts)
+	}
+	cache.mu.Lock()
+	if cache.loaded {
+		got := cache.by
+		cache.mu.Unlock()
+		return got, nil
+	}
+	cache.mu.Unlock()
+	parents, err := r.scopeParents(ctx, starts)
+	if err != nil {
+		return nil, err
+	}
+	cache.mu.Lock()
+	cache.by, cache.loaded = parents, true
+	cache.mu.Unlock()
+	return parents, nil
 }
 
 // scopeParents reads the whole history reachable from starts once and returns
