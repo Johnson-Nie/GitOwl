@@ -874,5 +874,11 @@
   "remoteBranchDeletedToast": "Deleted {branch}",
   "diffIgnoreWhitespace": "Ignore WS",
   "diffIgnoreWhitespaceHint": "Ignore whitespace-only changes (-w). Hunk staging is disabled while on.",
-  "errorDiffIgnoreWhitespace": "Ignoring whitespace (-w); turn it off to stage or unstage hunks."
+  "errorDiffIgnoreWhitespace": "Ignoring whitespace (-w); turn it off to stage or unstage hunks.",
+  "blameAction": "Blame…",
+  "blameTitle": "Blame: {path}",
+  "blameLoading": "Loading blame…",
+  "blameEmpty": "No blame lines.",
+  "errorBlameTooLarge": "This file's blame output is too large to display.",
+  "fileHistoryAction": "File History"
 }

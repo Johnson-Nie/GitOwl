@@ -785,6 +785,14 @@ func (u *UI) changeItems(m *ui.Menu, ch workflow.Change) {
 			u.openEditorFile(ch.Path)
 		}
 	}
+	if ch.Area != workflow.Untracked && !ch.Submodule && !ch.Conflicted {
+		if m.Item(u.t("blameAction")).Chosen() {
+			u.openBlame(ch.Path)
+		}
+		if m.Item(u.t("fileHistoryAction")).Chosen() {
+			u.showFileHistory(ch.Path)
+		}
+	}
 	if u.opts.Launch != nil {
 		u.fileItems(m, ch.Path, missingInWorktree(ch))
 	}

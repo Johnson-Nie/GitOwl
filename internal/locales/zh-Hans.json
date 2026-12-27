@@ -866,5 +866,11 @@
   "remoteBranchDeletedToast": "已删除 {branch}",
   "diffIgnoreWhitespace": "忽略空白",
   "diffIgnoreWhitespaceHint": "忽略仅空白字符的变更（-w）。开启时暂存/取消暂存区块不可用。",
-  "errorDiffIgnoreWhitespace": "当前已忽略空白（-w）；关闭后才能按区块暂存或取消暂存。"
+  "errorDiffIgnoreWhitespace": "当前已忽略空白（-w）；关闭后才能按区块暂存或取消暂存。",
+  "blameAction": "逐行追溯…",
+  "blameTitle": "逐行追溯：{path}",
+  "blameLoading": "正在加载逐行追溯…",
+  "blameEmpty": "没有追溯行。",
+  "errorBlameTooLarge": "该文件的追溯结果过大，无法显示。",
+  "fileHistoryAction": "文件历史"
 }

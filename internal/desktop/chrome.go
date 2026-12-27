@@ -173,6 +173,7 @@ func (u *UI) Chrome(c *ui.Context) {
 	})
 	u.settingsDialog(c)
 	u.chromeSyncDialogs(c)
+	u.chromeBlameDialog(c)
 	u.chromeIdentityDialog(c)
 	u.chromeBranchDialogs(c)
 	u.paletteDialog(c)

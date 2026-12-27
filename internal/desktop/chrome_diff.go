@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-
-	"gitowl/internal/workflow"
 )
 
 // chromeDiff draws the Diff column: the file name as the title, Unified /
@@ -100,22 +98,19 @@ func (u *UI) chromeDiffControls(c *ui.Context, p *diffPane, tk kitTokens) {
 				u.loadDiff(u.wt.rows[i].change)
 			}
 		}
-		if u.opts.Launch != nil || p.key.area == workflow.Unstaged || p.key.area == workflow.Untracked {
-			i, ok := u.wt.row(p.key)
-			if ok {
-				ch := u.wt.rows[i].change
-				more := ui.ButtonBase(c).Size(28, 28).Radius(12).
-					Background(tk.surf).Border(1, tk.bd2).Label(u.t("fileActions", "path", ch.Path))
-				more.Children(func() {
-					ui.Text(c, "…").FontSize(16).TextColor(tk.text).Padding(0, 0, 6, 0)
-				})
-				u.chromeMarkFocus(more)
-				u.focusReturn(more, "fileActions")
-				more.Menu(func(m *ui.Menu) {
-					u.diffHunkItems(m, p)
-					u.changeItems(m, ch)
-				})
-			}
+		if i, ok := u.wt.row(p.key); ok {
+			ch := u.wt.rows[i].change
+			more := ui.ButtonBase(c).Size(28, 28).Radius(12).
+				Background(tk.surf).Border(1, tk.bd2).Label(u.t("fileActions", "path", ch.Path))
+			more.Children(func() {
+				ui.Text(c, "…").FontSize(16).TextColor(tk.text).Padding(0, 0, 6, 0)
+			})
+			u.chromeMarkFocus(more)
+			u.focusReturn(more, "fileActions")
+			more.Menu(func(m *ui.Menu) {
+				u.diffHunkItems(m, p)
+				u.changeItems(m, ch)
+			})
 		}
 	})
 }

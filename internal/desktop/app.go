@@ -90,6 +90,7 @@ type UI struct {
 	// user's choice, kept for the window and shared by Changes and
 	// History; a narrow window forces Unified until it widens again.
 	diffSplit, diffWrap, diffIgnoreWS bool
+	blame                            blameState
 	wt                  workingTree
 	cm                  composer
 	hist                history
