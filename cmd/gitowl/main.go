@@ -208,7 +208,7 @@ func installMenus(u *desktop.UI) {
 
 // devVersion is shown when the app runs outside a packaged bundle, where
 // MyGo reports no version. Keep it equal to "version" in mygo.json.
-const devVersion = "1.0.0"
+const devVersion = "1.0.2"
 
 // appVersion is the packaged app's version, or devVersion when there is none.
 func appVersion() string {
