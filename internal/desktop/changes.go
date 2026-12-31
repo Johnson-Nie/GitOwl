@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -795,6 +796,13 @@ func (u *UI) changeItems(m *ui.Menu, ch workflow.Change) {
 	}
 	if u.opts.Launch != nil {
 		u.fileItems(m, ch.Path, missingInWorktree(ch))
+	}
+	m.Separator()
+	if m.Item(u.t("menuCopyPath")).Chosen() {
+		u.copyPending = ch.Path
+	}
+	if m.Item(u.t("menuCopyName")).Chosen() {
+		u.copyPending = path.Base(ch.Path)
 	}
 	switch ch.Area {
 	case workflow.Unstaged:

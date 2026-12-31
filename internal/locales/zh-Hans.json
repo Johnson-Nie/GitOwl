@@ -569,6 +569,8 @@
   "menuFile": "文件",
   "menuView": "显示",
   "menuRepository": "仓库",
+  "menuCopyPath": "复制相对路径",
+  "menuCopyName": "复制文件名",
   "discardAction": "丢弃未暂存的修改…",
   "discardTitle": "丢弃 {name} 未暂存的修改？",
   "discardFile": "文件",

@@ -577,6 +577,8 @@
   "menuFile": "File",
   "menuView": "View",
   "menuRepository": "Repository",
+  "menuCopyPath": "Copy Relative Path",
+  "menuCopyName": "Copy File Name",
   "discardAction": "Discard Unstaged Changes…",
   "discardTitle": "Discard unstaged changes to {name}?",
   "discardFile": "File",
